@@ -1,11 +1,31 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.0]
+
+Work in progress, not released.
 
 ### Added
+- `readme.py render` and `readme.py snippets`. Unchanged scenes are skipped, one contact sheet is written.
+- A GIF encoder that needs no ffmpeg, size budget, dark versions (`--dark`), other languages (`--lang`), `webp` and `mp4` outputs (ffmpeg).
+- Plugin manifests, so the repo installs as a plugin.
+- Fonts ship with the skill. A template render uses no network.
 - 17 styles for the scenes, chosen with a new `style` key in `readme-scenes.json`: math, typographic, cutpaper, sketchbook, riso, terminal, isometric, blueprint, brutalist (neo brutalism), whiteboard, liquid, holo, glass, clay, ascii, pixel, artdeco. Without `style` the original look is unchanged.
 - `assets/style-gallery.html`: one static page with a live sample of every style, to choose from by eye.
 - The skill now asks which style to use and shows the gallery before it fills the scenes.
+
+### Changed
+- Scripts moved to `skills/animated-readme/scripts/`. Type `python SKILL_DIR/scripts/readme.py render`. `render.py` and `record_html.py` still work from that folder.
+- The `commands/animated-readme.md` file is gone. The skill itself answers `/animated-readme`, also with `render`.
+- Custom `html` scenes render without network.
+- Playwright and Pillow are no longer used. Chrome or Edge must be installed.
+- `readme-snippets.md` lists all scenes, also after `--only`.
+- GIFs are made by the built-in encoder. `--encoder ffmpeg` uses ffmpeg.
+
+### Fixed
+- A long typed prompt was reported as cut off.
+- Words in headlines stood too close together.
+- Cards in `how-it-works` were half empty.
+- The art deco style no longer gets false low contrast reports.
 
 ## [0.1.0] - 2026-10-02
 

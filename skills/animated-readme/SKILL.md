@@ -5,69 +5,69 @@ description: Write or rewrite a GitHub README so a visitor gets it in ten second
 
 # animated-readme
 
-The loop: read the project, write the copy, fill the scenes in `readme-scenes.json`, render the
-GIFs, assemble the README, and show it to the user before anything is committed or pushed.
+Read the project, write the copy, fill `readme-scenes.json`, render, show the user.
+`SKILL_DIR` is the folder that holds this SKILL.md.
 
-`KIT` below means this folder (`.claude/skills/animated-readme/` in an installed project).
+## Fast path
 
-## Steps
+Copy changed, or asked to `render`:
 
-1. **Read the project before writing a word.** The current README, `docs/`, the package or
-   project file, the entry points, the CHANGELOG and the last releases. Write down three things:
-   who uses it, what they do with it, and what is true today. A feature that is planned, half
-   done or only on a branch is not "what it does".
-2. **Write the copy** to `KIT/docs/writing-guide.md`. It sets the README order, the voice and
-   the words to avoid. Draft the copy in the chat first and keep it short.
-3. **Ask which style, and show the gallery.** Do not pick a look for the user. Copy
-   `KIT/assets/style-gallery.html` somewhere they can open (in an AI Second Brain workspace, into the
-   workspace, for example `inbox/<date>-style-gallery/index.html`) and give the **absolute** path. Ask
-   in plain words: "Open this, click the style you like and paste me the line it gives you (for
-   example `style: clay`). Or tell me what the project is and I will suggest one." Seventeen choices do
-   not fit a multiple-choice question, so ask in text.
-   - They name a style: put its key in `readme-scenes.json` as `"style"`.
-   - "Suggest": pick ONE, with one line of why. Developer tools fit `terminal`, `ascii`, `blueprint`,
-     `holo`. A friendly product fits `clay`, `cutpaper`, `brutalist`. A serious or finance product
-     fits `typographic`, `artdeco`, `glass`. Let them overrule.
-   - "Keep my colours" or "same as before": leave `"style"` out. That is the original look, recoloured
-     only by `theme`.
-   - They do not care: use `brutalist` with their `theme`, and say so in one line.
-   The style key is in `readme-scenes.json`, so a later `render` keeps it.
-4. **Fill the scenes.** Copy `KIT/readme-scenes.json` to the project root and replace every
-   `data` block with this project's copy. Three templates are available:
-   - `hero` (1600 x 800): headline, subline, a terminal that types a prompt, a result card.
-   - `before-after` (1200 x 680): up to six pain cards, a wipe, then a terminal and up to five outcomes.
-   - `how-it-works` (1200 x 660): three or four steps left to right, then a loop line.
-   Set the style in `style` (see step 3). The shipped `readme-scenes.json` carries a green `theme`:
-   delete that block when a style is chosen, because `theme` wins over the style's palette. Keep
-   `theme` only when the project has brand colours that must override the style. Write the `alt` for every scene: what the GIF shows,
-   in the order it happens, for someone who cannot see it.
-5. **Render.** `python KIT/scripts/render.py --check`, then `python KIT/scripts/render.py`.
-   Open the GIFs or the still PNGs and look at them. Fix overflowing text by shortening the copy,
-   never by shrinking the template.
-6. **Assemble the README** from `readme-snippets.md`, which holds the image line and alt text for
-   each GIF. Keep install and usage sections that already work; move them below the story.
-7. **Show the user** the README and the GIFs. Commit and push only after they approve.
+```
+python SKILL_DIR/scripts/readme.py render
+```
 
-## Tools
+It draws only what changed, and writes `readme-snippets.md` (image lines with alt text) and one
+contact sheet, `readme-sheet.png`. Look at the sheet once.
 
-- `python KIT/scripts/render.py [--config PATH] [--only NAME] [--check] [--list-styles]`: render every scene,
-  write still PNGs where asked, warn over 4 MB, and write `readme-snippets.md`.
-- `python KIT/scripts/record_html.py page.html out.gif --w W --h H --dur S`: record any animated
-  HTML page you wrote yourself, with the same deterministic engine. `--still S` writes one PNG.
-- `python KIT/tests/test_render.py`: the kit's own check.
+## New README
+
+1. **Read the project first**: README, docs, package file, entry points, CHANGELOG. Note who uses
+   it, what they do with it, and what is true today. Planned or half done is not "what it does".
+2. **Write the copy** by [references/writing-guide.md](references/writing-guide.md). Draft it in
+   the chat first.
+3. **Ask which style.** Give the user `SKILL_DIR/assets/style-gallery.html` to open (copy it
+   where they can reach it, give the full path). Put their pick in `"style"`. If they ask you to
+   choose: developer tool `terminal` or `blueprint`, friendly product `clay` or `brutalist`,
+   serious product `typographic` or `glass`. No `"style"` keeps the original look.
+4. **Write `readme-scenes.json`** in the project root:
+
+```json
+{"style": "clay", "scenes": [{"name": "hero", "template": "hero", "gif": "docs/hero.gif",
+  "alt": "what happens, in order, for someone who cannot see it", "data": {"title": "..."}}]}
+```
+
+| template | shows | data |
+|---|---|---|
+| `hero` | headline, typed prompt, result card | `eyebrow` `title` `subtitle` `prompt` `lines` `result{title,items}` `footnote` |
+| `before-after` | up to 6 problem cards, then up to 5 results | `title` `before[{tag,text}]` `after[]` `prompt` `lines` `caption` |
+| `how-it-works` | 3 or 4 steps, then a loop line | `title` `steps[{title,items,highlight}]` `loop` |
+
+`theme` (paper, field, ink, signal, warn) wins over the style: keep it only for brand colours.
+5. **Render** (fast path). Fix each `!` warning by shortening copy, not by shrinking a template.
+6. **Assemble** the README from `readme-snippets.md`. Keep working install and usage sections.
+7. **Show the user.** Commit and push only after they approve.
+
+## Other jobs
+
+| Job | Command (after `python SKILL_DIR/scripts/`) |
+|---|---|
+| Check the config only | `readme.py render --check` |
+| One scene, or everything again | `readme.py render --only NAME`, `--force` |
+| Dark version, other language | `readme.py render --dark`, `--lang id` |
+| Smaller GIF, ffmpeg GIF | `readme.py render --budget 2`, `--encoder ffmpeg` |
+| Image lines only | `readme.py snippets` |
+| Your own HTML page | `record_html.py page.html out.gif --w W --h H --dur S` (`--still S` for a PNG) |
+
+`webp` and `mp4` outputs need ffmpeg. GIF and PNG need only Chrome or Edge.
+Exit codes: 0 done, 1 something to fix (the message says what).
+Writing a page or template: [references/engine.md](references/engine.md).
 
 ## Rules
 
-- **Every claim comes from the repo.** If the copy says it does something, point to the file,
-  command or release that does it. A claim with no source is cut or flagged to the user.
-- **Copy lives in `readme-scenes.json`, never in the templates.** Templates stay generic so the
-  next render and the next project reuse them.
-- **No em-dash, no hype words, no "unlock", "seamless", "supercharge", "revolutionize".**
-  See the writing guide for the full list.
-- **Every GIF has alt text** that describes what happens, not "demo" or "screenshot".
-- **Illustrations say so.** A scene that shows a typical or sample situation carries a caption
-  like "Illustration of a typical project README." Never present a drawing as a real screen.
-- **The user chooses the style.** Never pick one silently unless they say to choose for them.
-  `KIT/assets/style-gallery.html` is a shared copy (same page, same keys as `explainer-video` and
-  `mockup`): do not edit it here.
-- **Nothing is pushed without approval.** A README is public the moment it reaches the default branch.
+- Every claim comes from the repo. A claim with no source is cut or flagged to the user.
+- Copy lives in `readme-scenes.json`, never in the templates.
+- No em-dash and no hype words.
+- Every GIF has alt text that says what happens, not "demo" or "screenshot".
+- A sample situation says it is an illustration. Never present a drawing as a real screen.
+- The user chooses the style, unless they ask you to.
+- Nothing is pushed without approval.
