@@ -43,7 +43,7 @@
    "template": "how-it-works",
    "gif": "../how-it-works.gif",
    "seconds": 12,
-   "alt": "Animated diagram of four steps, left to right. 1, read the project: README.md, docs and code, who it is for, what is true today. 2, write the copy: problem first in plain words, a before and an after, every claim from the repo. 3, fill the scenes: readme-scenes.json, 11 kinds of scenes, 17 styles. 4, highlighted, render: readme.py render, a GIF plus a still PNG, a size check and alt text. A loop line: copy changed? Edit readme-scenes.json and render again, and the GIFs follow.",
+   "alt": "Animated diagram of four steps, left to right. 1, read the project: README.md, docs and code, who it is for, what is true today. 2, write the copy: problem first in plain words, a before and an after, every claim from the repo. 3, fill the scenes: readme-scenes.json, 11 kinds of scenes, 17 styles. 4, highlighted, build: readme.py build, GIFs and still pictures, the alt text written, links and sizes checked. A loop line: copy changed? Edit readme-scenes.json and build again, and the GIFs follow.",
    "data": {
     "title": "How it works",
     "steps": [
@@ -72,16 +72,16 @@
       ]
      },
      {
-      "title": "Render",
+      "title": "Build",
       "highlight": true,
       "items": [
-       "`readme.py render`",
-       "A GIF plus a still PNG",
-       "Size check and alt text"
+       "`readme.py build`",
+       "GIFs, stills and alt text",
+       "Links and sizes checked"
       ]
      }
     ],
-    "loop": "Copy changed? Edit `readme-scenes.json` and render again. The GIFs follow."
+    "loop": "Copy changed? Edit `readme-scenes.json` and build again. The GIFs follow."
    }
   },
   {

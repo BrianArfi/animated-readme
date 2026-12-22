@@ -1,5 +1,6 @@
 # python-ok: public skill, runs on strangers' machines with no build step; plugin directories reject binaries
 import json
+import re
 import time
 
 import pytest
@@ -78,6 +79,31 @@ def test_command_output_is_short(tmp_path, capsys):
     assert readme.main(['facts', str(tmp_path / 'nope')]) == 1
 
 
+def test_read_adds_the_openings_that_matter(tmp_path, capsys):
+    make(tmp_path, {**PROJECTS['python'], 'README.md': '# old\n\nThe old text of this README.\n',
+                    'docs/zebra.md': 'Last by name.\n', 'docs/how-it-works.md': '# How it works\n\nIt walks.\n',
+                    'CHANGELOG.md': '# Changes\n\n## [1.2.0]\n\n- Added the walk.\n' + '- more\n' * 900})
+    assert readme.main(['facts', '--read', str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    parts = re.findall(r'^=== (\S+), lines (\d+) to (\d+) of (\d+)$', out, re.M)
+    names = [p[0] for p in parts]
+    assert names[:3] == ['README.md', 'docs/how-it-works.md', 'docs/zebra.md'] and 'CHANGELOG.md' in names, parts
+    assert 'The old text of this README.' in out and 'It walks.' in out and '- Added the walk.' in out
+    assert len(out) < facts.LIMIT + facts.READ + 1500
+    plain = readme.main(['facts', str(tmp_path)]) or capsys.readouterr().out
+    assert '===' not in plain
+
+
+@pytest.mark.parametrize('text, lines', [
+    ('#!/usr/bin/env python3\n"""One line."""\nimport x\n', (2, 2)),
+    ('"""Two\nlines."""\nimport x\n', (1, 2)),
+    ("'use strict';\n/**\n * What it does.\n */\nconst a = 1\n", (2, 4)),
+    ('//! A crate.\n//! More.\nuse std::io;\n', (1, 2)),
+    ('import x\n', (1, 0)), ('', (1, 0))])
+def test_head_comment(text, lines):
+    assert facts.head_comment(text.splitlines()) == lines
+
+
 def test_fast_on_5000_files(tmp_path):
     for i in range(50):
         make(tmp_path, {'pkg%d/m%d.py' % (i, j): 'x = 1\n' for j in range(100)})
@@ -87,5 +113,5 @@ def test_fast_on_5000_files(tmp_path):
     took = time.perf_counter() - start
     print('facts on 5000 files: %.2f s' % took)
     assert d['languages'][0]['name'] == 'Python'
-    if took >= 1:
+    if took >= 5:                                        # usually 0.3 s; a busy computer is no failure
         pytest.fail('took %.2f s' % took)

@@ -17,10 +17,10 @@
     "app": "bash",
     "lines": [
      {
-      "cmd": "readme.py render"
+      "cmd": "readme.py build"
      },
      {
-      "out": "hero.gif 0.6 MB, 108 frames, 8.9 s\nhow-it-works.gif 0.4 MB, 144 frames, 8.5 s\nsheet: docs/src/readme-sheet.png (look once)\nsnippets: docs/src/readme-snippets.md"
+      "out": "hero.gif 0.6 MB, 108 frames, 8.9 s\nhow-it-works.gif 0.4 MB, 144 frames, 8.5 s\nREADME.md: alt text written for hero, how-it-works\nREADME.md: ok"
      }
     ]
    }

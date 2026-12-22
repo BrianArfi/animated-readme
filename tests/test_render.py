@@ -84,7 +84,7 @@ def test_cache_hit_and_miss(tmp_path, capsys):
     path = project(tmp_path, [a, b])
     first = render(path, capsys)
     assert [r['skipped'] for r in first['scenes']] == [False, False]
-    assert (path / 'readme-sheet.png').is_file() and (path / 'readme-snippets.md').is_file()
+    assert (path / '.readme/sheet.png').is_file() and (path / '.readme/.gitignore').is_file()
     assert [r['skipped'] for r in render(path, capsys)['scenes']] == [True, True]
     a['data']['title'] = 'How it really works'
     project(path, [a, b])
@@ -114,10 +114,10 @@ def test_style_dark_and_language(tmp_path, capsys):
     assert dark.read_bytes() != light
     corner = gifread.read(dark, pixels=True)['frames'][0][:3]
     assert sum(corner) < 200, corner
-    assert '<picture>' in (path / 'readme-snippets.md').read_text(encoding='utf-8')
+    assert readme.main(['snippets', str(path), '--dark']) == 0 and '<picture>' in capsys.readouterr().out
     render(path, capsys, '--lang', 'id')
     assert (path / 'out' / 'id' / 'how-it-works.gif').read_bytes() != light
-    assert (path / 'readme-snippets.id.md').is_file()
+    assert (path / '.readme/sheet.id.png').is_file()
     project(path, [dict(scene, style='pixel')])
     render(path, capsys)
     assert (path / scene['gif']).read_bytes() != light

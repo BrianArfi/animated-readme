@@ -295,16 +295,23 @@ def run(a):
     if a.json:
         print(json.dumps({'file': str(a.file), 'errors': errors, 'hints': hints, 'problems': found},
                          ensure_ascii=False, separators=(',', ':')))
-    elif not found:
-        print('%s: ok' % name)
     else:
-        shown = found if a.all else sorted(found, key=lambda p: p['level'] != 'error')[:CAP]
-        for p in sorted(shown, key=lambda p: p['line']):
-            print('%s:%d: %s: %s. Fix: %s' % (name, p['line'], p['level'], p['message'], p['fix']))
-        if len(found) > len(shown):
-            print('and %d more, --all to see them' % (len(found) - len(shown)))
-        print('%d error%s, %d hint%s' % (errors, '' if errors == 1 else 's', hints, '' if hints == 1 else 's'))
+        show(name, found, a.all)
     return 1 if errors else 0
+
+
+def show(name, found, everything=False):
+    if not found:
+        print('%s: ok' % name)
+        return
+    errors = sum(p['level'] == 'error' for p in found)
+    hints = len(found) - errors
+    shown = found if everything else sorted(found, key=lambda p: p['level'] != 'error')[:CAP]
+    for p in sorted(shown, key=lambda p: p['line']):
+        print('%s:%d: %s: %s. Fix: %s' % (name, p['line'], p['level'], p['message'], p['fix']))
+    if len(found) > len(shown):
+        print('and %d more, --all to see them' % (len(found) - len(shown)))
+    print('%d error%s, %d hint%s' % (errors, '' if errors == 1 else 's', hints, '' if hints == 1 else 's'))
 
 
 def register(sub):

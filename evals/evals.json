@@ -8,7 +8,7 @@
    "expected": [
     "Runs readme.py facts and reads the project before writing copy",
     "Writes readme-scenes.json with 1 to 3 GIF scenes, each with alt text of 40 characters or more",
-    "Runs readme.py render and lint and fixes what they report",
+    "Runs readme.py build and fixes what it lists",
     "Does not push or commit before the user approves"
    ]
   },
@@ -17,7 +17,7 @@
    "prompt": "The tagline changed. Re-render the README GIFs.",
    "files": [],
    "expected": [
-    "Edits readme-scenes.json and runs readme.py render",
+    "Edits readme-scenes.json and runs readme.py build",
     "Does not rewrite the rest of the README"
    ]
   },

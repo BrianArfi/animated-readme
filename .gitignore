@@ -1,6 +1,2 @@
-readme-snippets*.md
-readme-sheet*.png
-.readme-cache.json
-.readme-cache/
 __pycache__/
 *.pyc

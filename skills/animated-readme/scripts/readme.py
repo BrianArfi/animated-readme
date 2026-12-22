@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 # python-ok: public skill, runs on strangers' machines with no build step; plugin directories reject binaries
-"""readme.py: render the animations of a README from readme-scenes.json.
+"""readme.py: the animations of a README, rendered from readme-scenes.json.
 
-    readme.py render [--config PATH] [--only NAME] [--force] [--dark] [--lang id] [--json]
-    readme.py render --check            validate the config, render nothing
-    readme.py render --list-styles      the 17 styles you can set as "style"
-    readme.py snippets [--config PATH] [--lang id]     the image markdown, with alt text
+    readme.py facts --read [DIR]        what a README writer needs, with file and line
+    readme.py build [PATH]              render the scenes, write their alt text into README.md, check it
+    readme.py render [PATH] [--only NAME] [--force] [--dark] [--lang id]     only render
+    readme.py lint [README.md]          only check
+    readme.py init [DIR]                a scene file and a README draft to fill in
+    readme.py snippets [PATH]           the image lines, with alt text
 
-Writes the files named in each scene, readme-snippets.md and readme-sheet.png (four moments of
-every scene) next to the config. A scene that did not change is skipped. No network is used.
-Exit codes: 0 done (text warnings included), 1 bad config or failed render, 2 bad command.
+PATH is the scene file or its folder (default: here). A scene that did not change is skipped. The
+folder .readme next to the scene file holds the contact sheet and the cache; git ignores it.
+No network is used. Exit codes: 0 done (text warnings included), 1 something to fix, 2 bad command.
 """
 import argparse
 import hashlib
@@ -27,11 +29,12 @@ import scenes as S  # noqa: E402
 import facts  # noqa: E402
 import lint  # noqa: E402
 import init  # noqa: E402
+import readme_text  # noqa: E402
 
 __version__ = '1.0.0'
 BUDGET_MB = 4.0
-CACHE = '.readme-cache.json'
-STRIPS = '.readme-cache'
+WORK = '.readme'          # contact sheet and cache, next to the scene file; it ignores itself in git
+CACHE = WORK + '/cache.json'
 
 
 class Problem(Exception):
@@ -40,8 +43,10 @@ class Problem(Exception):
 
 def load(path):
     path = Path(path).resolve()
+    if path.is_dir():
+        path = path / 'readme-scenes.json'
     if not path.exists():
-        raise Problem(f'No config at {path}. Make readme-scenes.json there, or pass --config PATH.')
+        raise Problem(f'No scene file at {path}. Write readme-scenes.json there, or name the right path.')
     try:
         cfg = json.loads(path.read_text(encoding='utf-8-sig'))
     except json.JSONDecodeError as exc:
@@ -87,11 +92,12 @@ def snippets_text(cfg, dark=False):
     return '\n'.join(out)
 
 
-def write_snippets(cfg, base, lang=None, dark=False):
-    path = base / (f'readme-snippets.{lang}.md' if lang else 'readme-snippets.md')
-    path.write_text('# Paste these into your README\n\nEach line carries its alt text. Keep it when you move the line.\n\n'
-                    + snippets_text(cfg, dark), encoding='utf-8', newline='\n')
-    return path
+def work_folder(base):
+    folder = base / WORK
+    if not folder.is_dir():
+        folder.mkdir()
+        (folder / '.gitignore').write_bytes(b'*\n')
+    return folder
 
 
 # ------------------------------------------------------------------ planning: what to render
@@ -127,7 +133,7 @@ def plan_jobs(cfg, base, work, a):
                 dur = S.seconds_for(s, data)
                 page = work / (name + '.html')
                 text = S.fill(t, data, dur, S.pick_style(cfg, s), dark, a.lang)
-                page.write_text(text, encoding='utf-8', newline='\n')
+                page.write_bytes(text.encode('utf-8'))
                 content = [sha(text.encode('utf-8'))]
             else:
                 w, h, dur = 1200, 600, S.seconds_for(s, {})
@@ -153,7 +159,7 @@ def plan_jobs(cfg, base, work, a):
 def unchanged(job, entry, base):
     if not entry or entry.get('key') != job['key']:
         return False
-    if not (base / STRIPS / (job['id'] + '.jpg')).is_file():
+    if not (base / WORK / (job['id'] + '.jpg')).is_file():
         return False
     for rel in job['outputs'].values():
         f = base / rel
@@ -195,7 +201,7 @@ def render_job(job, browser, base):
                 if mb > 1:
                     warnings.append(f'{mb:.1f} MB, and GitHub takes at most 1 MB: use a smaller "image"')
         warnings += shooter.check(engine.moments(job['dur']))
-        engine.strip(shooter, job['name'], job['dur'], base / STRIPS / (job['id'] + '.jpg'))
+        engine.strip(shooter, job['name'], job['dur'], base / WORK / (job['id'] + '.jpg'))
         captured = shooter.captured
     finally:
         shooter.close()
@@ -249,6 +255,10 @@ def run_jobs(jobs, base):
     return results, (spare[0] if spare else None)
 
 
+def write_cache(base, cache):
+    (base / CACHE).write_bytes(json.dumps(cache, indent=1, sort_keys=True, ensure_ascii=False).encode('utf-8'))
+
+
 def read_cache(base):
     try:
         data = json.loads((base / CACHE).read_text(encoding='utf-8'))
@@ -257,20 +267,15 @@ def read_cache(base):
         return {'jobs': {}}
 
 
-def render(a):
-    if a.list_styles:
-        for key, name in S.STYLES.items():
-            print(f'{key:<12} {name}')
-        return 0
-    cfg, base = load(a.config)
+def make(a):
+    """Render what changed. Returns the config, the report per scene, the sheet and the failures."""
+    cfg, base = load(a.path or a.config)
     cfg = localized(cfg, a.lang)
-    if a.check:
-        print(f'OK: {len(cfg["scenes"])} scene(s) ready to render.')
-        return 0
     names = [s['name'] for s in cfg['scenes']]
     for n in a.only or []:
         if n not in names:
             raise Problem(f'No scene "{n}". Scenes: {", ".join(names)}.')
+    folder = work_folder(base)
     work, browser = Path(tempfile.mkdtemp(prefix='scenes-')), None
     try:
         jobs = plan_jobs(cfg, base, work, a)
@@ -295,13 +300,13 @@ def render(a):
         report.append({'name': job['name'], 'files': sorted(entry['files']), 'skipped': not got,
                        'line': entry['line'], 'seconds': entry['seconds'] if got else 0,
                        'warnings': entry['warnings']})
-    (base / CACHE).write_text(json.dumps(cache, indent=1, sort_keys=True), encoding='utf-8', newline='\n')
+    write_cache(base, cache)
 
-    sheet = base / (f'readme-sheet.{a.lang}.png' if a.lang else 'readme-sheet.png')
+    sheet = folder / (f'sheet.{a.lang}.png' if a.lang else 'sheet.png')
     strips = []
     for s in cfg['scenes']:
         for suffix in ('', '-dark'):
-            f = base / STRIPS / ((a.lang + '/' if a.lang else '') + s['name'] + suffix + '.jpg')
+            f = folder / ((a.lang + '/' if a.lang else '') + s['name'] + suffix + '.jpg')
             if f.is_file() and (not suffix or wants_dark(s, a.dark)):
                 strips.append(f)
     drawn = any(not isinstance(r, Exception) for r in results.values())
@@ -311,34 +316,106 @@ def render(a):
         engine.sheet(browser, strips, sheet)
     if browser:
         browser.close()
-    snippets = write_snippets(cfg, base, a.lang, a.dark)
+    uploads = [rel for j, r in zip(jobs, report) if j['upload'] and not j['dark'] and 'error' not in r
+               for rel in j['outputs'].values()]
+    return {'cfg': cfg, 'base': base, 'cache': cache, 'failed': failed, 'report': report, 'uploads': uploads,
+            'sheet': str(sheet) if sheet.is_file() else None}
 
+
+def show(made, a):
+    for r in made['report']:
+        if 'error' in r:
+            print(f'{r["name"]}: FAILED: {r["error"]}')
+            continue
+        print(f'{r["name"]}: unchanged' if r['skipped'] else f'{r["line"]} (made in {r["seconds"]} s)')
+        shown = r['warnings'] if a.all else r['warnings'][:5]
+        for w in shown:
+            print(f'  ! {r["name"]}: {w}')
+        if len(r['warnings']) > len(shown):
+            print(f'  ! and {len(r["warnings"]) - len(shown)} more, --all to see them')
+    for rel in made['uploads']:
+        print(f'upload {rel} by hand: repository Settings, General, Social preview (GitHub has no API for it)')
+
+
+def render(a):
+    if a.list_styles:
+        for key, name in S.STYLES.items():
+            print(f'{key:<12} {name}')
+        return 0
+    if a.check:
+        cfg, _ = load(a.path or a.config)
+        print(f'OK: {len(localized(cfg, a.lang)["scenes"])} scene(s) ready to render.')
+        return 0
+    made = make(a)
     if a.json:
-        print(json.dumps({'ok': not failed, 'scenes': report, 'sheet': str(sheet) if sheet.is_file() else None,
-                          'snippets': str(snippets)}, ensure_ascii=False, separators=(',', ':')))
+        print(json.dumps({'ok': not made['failed'], 'scenes': made['report'], 'sheet': made['sheet']},
+                         ensure_ascii=False, separators=(',', ':')))
     else:
-        for r in report:
-            if 'error' in r:
-                print(f'{r["name"]}: FAILED: {r["error"]}')
-                continue
-            print(f'{r["name"]}: unchanged' if r['skipped'] else f'{r["line"]}, {r["seconds"]} s')
-            shown = r['warnings'] if a.all else r['warnings'][:5]
-            for w in shown:
-                print(f'  ! {r["name"]}: {w}')
-            if len(r['warnings']) > len(shown):
-                print(f'  ! and {len(r["warnings"]) - len(shown)} more, --all to see them')
-        uploads = [rel for j, r in zip(jobs, report) if j['upload'] and not j['dark'] and 'error' not in r
-                   for rel in j['outputs'].values()]
-        for rel in uploads:
-            print(f'upload {rel} by hand: repository Settings, General, Social preview (GitHub has no API for it)')
-        if sheet.is_file():
-            print(f'sheet: {sheet} (look once)')
-        print(f'snippets: {snippets}')
-    return 1 if failed else 0
+        show(made, a)
+        if made['sheet']:
+            print(f'sheet: {made["sheet"]} (look once)')
+    return 1 if made['failed'] else 0
+
+
+def fill_readme(made, readme, a):
+    """Write the alt text of every scene picture into the README. Returns the lines to print."""
+    cfg, base, cache = made['cfg'], made['base'], made['cache']
+    scenes, order = {}, []
+    for s in cfg['scenes']:
+        if S.TEMPLATES.get(s.get('template'), {}).get('still_only'):
+            continue
+        files = [base / s[k] for k in (*S.FORMATS, 'still') if s.get(k)]
+        main = s.get('gif') or s.get('webp') or s.get('still') or s.get('mp4')
+        rel = Path(os.path.relpath(base / main, readme.parent)).as_posix()
+        block = None
+        if wants_dark(s, a.dark) and (s.get('gif') or s.get('webp')):
+            block = (f'<picture>\n  <source media="(prefers-color-scheme: dark)" srcset="{dark_name(rel)}">\n'
+                     f'  <img alt="{readme_text.in_html(s["alt"])}" src="{rel}">\n</picture>')
+        scenes[s['name']] = {'files': files, 'alt': s['alt'], 'block': block}
+        order.append((s['name'], rel))
+    raw = readme.read_bytes().decode('utf-8-sig', 'replace')
+    crlf = '\r\n' in raw
+    text, wrote, unseen = readme_text.fill(raw.replace('\r\n', '\n'), readme.parent, scenes, cache.get('alts'))
+    if wrote:
+        readme.write_bytes((text.replace('\n', '\r\n') if crlf else text).encode('utf-8'))
+    if not a.lang:
+        cache['alts'] = {name: s['alt'] for name, s in scenes.items()}
+        write_cache(base, cache)
+    lines = [f'{readme.name}: alt text written for {", ".join(dict.fromkeys(wrote))}'] if wrote else []
+    return lines + [f'  ! {name} is not in {readme.name}: add ![]({rel}) where it belongs'
+                    for name, rel in order if name in unseen]
+
+
+def build(a):
+    a.only, a.force = None, False
+    made = make(a)
+    name = f'README.{a.lang}.md' if a.lang else 'README.md'
+    readme = Path(a.readme).resolve() if a.readme else readme_text.find(made['base'], name)
+    found, notes, missing = [], [], not readme or not readme.is_file()
+    if missing:
+        where = readme or made['base'] / name
+        notes = [f'  ! no README at {where}: write it, each picture as ![](docs/NAME.gif), then build again']
+    else:
+        notes = fill_readme(made, readme, a)
+        found = lint.check(readme)
+    errors = sum(p['level'] == 'error' for p in found)
+    if a.json:
+        print(json.dumps({'ok': not (made['failed'] or errors or missing), 'scenes': made['report'], 'sheet': made['sheet'],
+                          'readme': None if missing else str(readme), 'notes': [n.strip(' !') for n in notes],
+                          'problems': found}, ensure_ascii=False, separators=(',', ':')))
+    else:
+        show(made, a)
+        for line in notes:
+            print(line)
+        if not missing:
+            lint.show(readme.name, found, a.all)
+        if made['sheet']:
+            print(f'look once at the sheet: {made["sheet"]}')
+    return 1 if made['failed'] or errors or missing else 0
 
 
 def snippets(a):
-    cfg, base = load(a.config)
+    cfg, _ = load(a.path or a.config)
     cfg = localized(cfg, a.lang)
     if a.json:
         print(json.dumps({'markdown': snippets_text(cfg, a.dark)}, ensure_ascii=False, separators=(',', ':')))
@@ -347,12 +424,19 @@ def snippets(a):
     return 0
 
 
+def add_path(p):
+    p.add_argument('path', nargs='?', help='the scene file or its folder (default: readme-scenes.json here)')
+    p.add_argument('--config', default='readme-scenes.json', help='same as PATH')
+
+
 def add_render_args(p):
-    p.add_argument('--config', default='readme-scenes.json')
     p.add_argument('--only', action='append', help='render only this scene (repeatable)')
     p.add_argument('--check', action='store_true', help='validate the config and stop')
     p.add_argument('--list-styles', action='store_true', help='print the style keys and names, then stop')
     p.add_argument('--force', action='store_true', help='render even when nothing changed')
+
+
+def add_picture_args(p):
     p.add_argument('--dark', action='store_true', help='also write a dark version of every scene')
     p.add_argument('--lang', help='use the "lang" data of this language and write to <dir>/<lang>/')
     p.add_argument('--budget', type=float, help='largest GIF in MB (default 4)')
@@ -367,11 +451,18 @@ def parser():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--version', action='version', version=__version__)
     sub = ap.add_subparsers(dest='do', required=True)
+    p = sub.add_parser('build', help='render, write the alt text into README.md, check it')
+    add_path(p)
+    p.add_argument('--readme', help='the README, when it is not next to the scene file or above it')
+    add_picture_args(p)
+    p.set_defaults(run=build)
     p = sub.add_parser('render', help='render the scenes')
+    add_path(p)
     add_render_args(p)
+    add_picture_args(p)
     p.set_defaults(run=render)
     p = sub.add_parser('snippets', help='print the image markdown with alt text')
-    p.add_argument('--config', default='readme-scenes.json')
+    add_path(p)
     p.add_argument('--lang')
     p.add_argument('--dark', action='store_true')
     p.add_argument('--json', action='store_true')

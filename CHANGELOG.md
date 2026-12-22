@@ -3,7 +3,8 @@
 ## [1.0.0] - 2026-12-22
 
 ### Added
-- `readme.py facts`, `init` and `lint`.
+- `readme.py build`: one step that renders what changed, writes the alt text into `README.md` and checks it.
+- `readme.py facts`, `init` and `lint`. `facts --read` adds the openings of the files a README writer needs, so one call is enough.
 - Eight templates: `terminal`, `tour`, `bars`, `compare`, `diagram`, `code`, `numbers` and `social` (a still for the social preview). A scene may have only a `still`.
 - `readme.py render` and `readme.py snippets`. Unchanged scenes are skipped, one contact sheet is written.
 - A GIF encoder that needs no ffmpeg, size budget, dark versions (`--dark`), other languages (`--lang`), `webp` and `mp4` outputs (ffmpeg).
@@ -21,7 +22,7 @@
 - The `commands/animated-readme.md` file is gone. The skill itself answers `/animated-readme`, also with `render`.
 - Custom `html` scenes render without network.
 - Playwright and Pillow are no longer used. Chrome or Edge must be installed.
-- `readme-snippets.md` lists all scenes, also after `--only`.
+- `readme-snippets.md` is gone: `build` writes the image lines' alt text into the README, `readme.py snippets` prints them. The contact sheet and the cache live in a folder `.readme` that git ignores.
 - GIFs are made by the built-in encoder. `--encoder ffmpeg` uses ffmpeg.
 
 ### Fixed

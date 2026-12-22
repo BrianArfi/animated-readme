@@ -24,13 +24,13 @@ For anyone with a GitHub project and a coding agent (Claude Code, Codex, Cursor)
 
 <!-- install:start -->
 ```text
-Claude Code        claude plugin install animated-readme --marketplace BrianArfi/animated-readme
-Codex, Cursor and 40+ agents      npx skills add BrianArfi/animated-readme
-claude.ai          download animated-readme.zip from the latest release and upload it at claude.ai/customize/skills
+Claude Code                   claude plugin install animated-readme --marketplace BrianArfi/animated-readme
+Codex, Cursor and 40+ agents  npx skills add BrianArfi/animated-readme
+claude.ai                     download animated-readme.zip from https://github.com/BrianArfi/animated-readme/releases/latest and upload it at claude.ai/customize/skills
 ```
 <!-- install:end -->
 
-Rendering needs Python and an installed Chrome or Edge.
+Rendering needs Python 3.9 or newer and an installed Chrome or Edge.
 
 Then say:
 
@@ -45,19 +45,19 @@ Render this README's own pictures from a fresh clone:
 ```bash
 git clone https://github.com/BrianArfi/animated-readme
 cd animated-readme
-python skills/animated-readme/scripts/readme.py render --config docs/src/readme-scenes.json --force
+python skills/animated-readme/scripts/readme.py render docs/src --force
 ```
 
-The GIFs land in `docs/`. A contact sheet, `docs/src/readme-sheet.png`, shows four moments of each.
+The GIFs land in `docs/`. A contact sheet, `docs/src/.readme/sheet.png`, shows four moments of each.
 
 For your own project, run these in its root folder, with the path to your clone:
 
 ```bash
-python /path/to/animated-readme/skills/animated-readme/scripts/readme.py facts
 python /path/to/animated-readme/skills/animated-readme/scripts/readme.py init --style clay
+python /path/to/animated-readme/skills/animated-readme/scripts/readme.py build
 ```
 
-`init` writes `readme-scenes.json` and `README.draft.md` with blanks marked for you. Fill them in, then run `readme.py render`.
+`init` writes `readme-scenes.json` and `README.draft.md` with blanks marked for you. Fill them in, save the draft as `README.md`, then run `build`: it renders the pictures, writes their alt text into the README and lists what is still wrong.
 
 ## What you can show
 
@@ -97,17 +97,17 @@ Two renders give identical bytes. With the built-in encoder, the mean colour err
 
 ## How it works
 
-![Animated diagram of four steps, left to right. 1, read the project: README.md, docs and code, who it is for, what is true today. 2, write the copy: problem first in plain words, a before and an after, every claim from the repo. 3, fill the scenes: readme-scenes.json, 11 kinds of scenes, 17 styles. 4, highlighted, render: readme.py render, a GIF plus a still PNG, a size check and alt text. A loop line: copy changed? Edit readme-scenes.json and render again, and the GIFs follow.](docs/how-it-works.gif)
+![](docs/how-it-works.gif)
 
-1. **Read.** `readme.py facts` lists what the project can prove, and the agent reads what it points to.
-2. **Write.** The problem first, in plain words. A claim with no source in the project is cut or flagged.
-3. **Render.** Every animation is paused and seeked frame by frame in a headless browser. No screen is recorded.
-4. **Review.** `readme.py lint README.md` checks links, pictures and alt text. You look, then you approve.
+1. **Read.** `readme.py facts --read` lists what the project can prove and shows the opening of the files that matter.
+2. **Write.** Two files: the copy of the pictures and the README. The problem first, in plain words. A claim with no source in the project is cut or flagged.
+3. **Build.** `readme.py build` renders, writes the alt text into the README, and checks links, pictures and the first screen. Every animation is paused and seeked frame by frame in a headless browser. No screen is recorded.
+4. **Review.** You look, then you approve.
 
 ## What it runs, sends and keeps
 
 - Reads the project folder you point it at.
-- Writes the pictures, `readme-snippets.md`, a contact sheet and a render cache next to your config. `init` also writes the two starter files.
+- Writes the pictures and, with `build`, their alt text in your README. A folder `.readme` next to the scene file holds a contact sheet and a cache, and git ignores it. `init` also writes the two starter files.
 - Starts your installed Chrome or Edge with a temporary profile, `git` to read the project, and `ffmpeg` only for `webp`, `mp4` or `--encoder ffmpeg`.
 - Sends nothing. Template renders need no network. Details in [SECURITY.md](SECURITY.md).
 
@@ -121,11 +121,11 @@ Two renders give identical bytes. With the built-in encoder, the mean colour err
 
 ## FAQ
 
-**Do I need an agent?** No. Edit `readme-scenes.json` yourself and run `readme.py render`. The agent saves you the writing.
+**Do I need an agent?** No. Edit `readme-scenes.json` yourself and run `readme.py build`. The agent saves you the writing.
 
 **Do I need ffmpeg?** Not for GIF or PNG.
 
-**The copy changed. Now what?** Edit `readme-scenes.json` and render again. Unchanged scenes are skipped.
+**The copy changed. Now what?** Edit `readme-scenes.json` and build again. Unchanged scenes are skipped, and the alt text follows. Alt text you wrote by hand stays.
 
 **How big are the files?** The default limit is 4 MB per GIF; `--budget` changes it.
 
@@ -139,12 +139,12 @@ The scripts moved, Playwright and Pillow are gone, and Chrome or Edge is require
 
 ## Related skills
 
-- `deck-visuals`: write about 100 short lines, get a slide deck that shows ideas as pictures
-- `ai-prototype-kit`: describe screens in plain text, get a clickable prototype or a page to share
-- `artifact-comments`: pin comments to the exact spot on any HTML page
-- `gdoc-surgical`: edit a live Google Doc without wiping other people's edits
-- `voiceprint`: measure how you really write, hold every AI draft to it
-- `id-voice-gate`: catch AI Indonesian that reads like a translation
+- [deck-visuals](https://github.com/BrianArfi/deck-visuals): write about 100 short lines, get a slide deck that shows ideas as pictures
+- [ai-prototype-kit](https://github.com/BrianArfi/ai-prototype-kit): describe screens in plain text, get a clickable prototype or a page to share
+- [artifact-comments](https://github.com/BrianArfi/artifact-comments): pin comments to the exact spot on any HTML page
+- [gdoc-surgical](https://github.com/BrianArfi/gdoc-surgical): edit a live Google Doc without wiping other people's edits
+- [voiceprint](https://github.com/BrianArfi/voiceprint): measure how you really write, hold every AI draft to it
+- [id-voice-gate](https://github.com/BrianArfi/id-voice-gate): catch AI Indonesian that reads like a translation
 
 All seven: https://github.com/BrianArfi/skills
 

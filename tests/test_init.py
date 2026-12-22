@@ -28,8 +28,8 @@ def test_init_writes_a_valid_config_and_draft(tmp_path, project):
     text = draft.read_text(encoding='utf-8')
     heads = [s for s in text.splitlines() if s.startswith('## ')]
     assert heads.index('## Sound familiar?') < heads.index('## How it works') < heads.index('## Install')
-    # nothing but the work left for the writer: TODOs and pictures not rendered yet
-    assert {p['code'] for p in lint.check(draft)} <= {'todo', 'dead-link'}
+    # nothing but the work left: TODOs for the writer, pictures and alt text for `build`
+    assert {p['code'] for p in lint.check(draft)} <= {'todo', 'dead-link', 'alt-missing'}
 
 
 @pytest.mark.parametrize('kind', init.TYPES)
@@ -93,7 +93,8 @@ def test_filled_config_renders(tmp_path, capsys):
     out = capsys.readouterr().out
     assert 'Social preview' in out and '!' not in out
     assert not (tmp_path / 'docs' / 'social.gif').exists() and (tmp_path / 'docs' / 'social.png').is_file()
-    assert 'social' not in (tmp_path / 'readme-snippets.md').read_text(encoding='utf-8')
+    capsys.readouterr()
+    assert readme.main(['snippets', str(tmp_path)]) == 0 and 'social' not in capsys.readouterr().out
 
 
 def test_never_overwrites_without_force(tmp_path, capsys):

@@ -125,7 +125,7 @@ def draft(d, kind, cfg):
     names = [s['name'] for s in cfg['scenes']]
 
     def picture(name):
-        return ['![TODO: alt text for the %s picture](docs/%s.gif)' % (name, name), '']
+        return ['![](docs/%s.gif)' % name, '']           # `build` writes the alt text
 
     out = ['# %s' % title, '', 'TODO: one line about the outcome for the user.', '',
            d['about']['value'] if d['about'] else 'TODO: one or two sentences on what it does.', '']
@@ -200,7 +200,7 @@ def run(a):
         print('kept: %s (exists, --force replaces it)' % ', '.join(kept))
     else:
         print('scenes: ' + ', '.join(s['name'] for s in cfg['scenes']))
-    print('next: fill every TODO, then python readme.py render')
+    print('next: fill every TODO, save the draft as README.md, then python readme.py build')
     return 0
 
 

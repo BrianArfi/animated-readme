@@ -59,7 +59,7 @@ def test_skill_map():
     description = re.search(r'^description: (.+)$', front, re.M).group(1)
     assert len(description) <= 500 and 'Use when' in description
     named = set(re.findall(r'SKILL_DIR/([\w./-]+\.\w+)', text))
-    named |= {p for p in re.findall(r'\]\(([^)#]+)\)', text) if '://' not in p}
+    named |= {p for p in re.findall(r'(?<!!)\[[^\]]+\]\(([^)#]+)\)', text) if '://' not in p}
     named |= {'scripts/' + p for p in re.findall(r'`(\w+\.py)[ `]', text)}
     assert len(named) >= 5
     for path in named:
