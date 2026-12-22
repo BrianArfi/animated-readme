@@ -45,6 +45,8 @@ contact sheet, `readme-sheet.png`. Look at the sheet once.
 | `numbers` | 2 to 4 numbers that count up | `title` `numbers[{value,label,prefix,suffix}]` `source` |
 | `bars` | results to scale from zero | `title` `bars[{label,value,highlight}]` `unit` `source` |
 | `compare` | yes, no, partly or text per row | `title` `columns[]` `rows[{label,cells}]` `highlight` `source` |
+| `diagram` | 3 to 8 boxes, a dot walks the arrows | `title` `nodes[{id,label,note,lane}]` `edges[[from,to,label]]` `path[]` |
+| `code` | a block before and after | `title` `before` `after` (or `_file`) `lang` `file` |
 
 `theme` (paper, field, ink, signal, warn) wins over the style: keep it only for brand colours.
 5. **Render** (fast path). Fix each `!` warning by shortening copy, not by shrinking a template.

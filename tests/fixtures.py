@@ -30,6 +30,18 @@ DATA = {
             {'label': 'Windows without extra tools', 'cells': ['yes', 'partly', 'yes']},
             {'label': 'Config file needed', 'cells': ['no', 'yes', 'yes']}],
         'source': 'each project documentation, read 2031-04-02'},
+    'diagram': lambda tmp: {'title': 'What happens to one upload', 'lanes': ['Browser', 'Server', 'Storage'],
+        'nodes': [{'id': 'pick', 'label': 'Pick a file', 'lane': 'Browser'},
+                  {'id': 'check', 'label': 'Check size', 'note': 'max 2 GB', 'lane': 'Server'},
+                  {'id': 'split', 'label': 'Split', 'note': '8 MB parts', 'lane': 'Server'},
+                  {'id': 'store', 'label': 'Object store', 'lane': 'Storage'},
+                  {'id': 'index', 'label': 'Index', 'note': 'one row each', 'lane': 'Storage'},
+                  {'id': 'done', 'label': 'Show link', 'lane': 'Browser'}],
+        'edges': [['pick', 'check'], ['check', 'split'], ['split', 'store'], ['store', 'index'], ['index', 'done']]},
+    'code': lambda tmp: {'title': 'Retries without the boilerplate', 'file': 'fetch.py', 'lang': 'python',
+        'before': 'def fetch(url):\n    for attempt in range(5):\n        try:\n            return get(url, timeout=10)\n'
+                  '        except NetworkError:\n            sleep(2 ** attempt)\n    raise GiveUp(url)',
+        'after': '@retry(times=5, backoff=2)  # waits 1, 2, 4, 8 s\ndef fetch(url):\n    return get(url, timeout=10)'},
 }
 
 

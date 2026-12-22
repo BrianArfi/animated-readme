@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Diagram</title>
+<!-- Scene template: diagram. Boxes and arrows stand from the start, one dot walks the path. -->
+<style>
+/*BASE_CSS*/
+  html, body { height: 800px; }
+  .board { position: absolute; left: 48px; top: 136px; width: 1504px; height: 624px; }
+  .board svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .board .edge { fill: none; stroke: currentColor; stroke-width: 4; opacity: .65; }
+  .board .head { fill: currentColor; opacity: .8; }
+  .dot { fill: var(--signal); stroke: var(--ink); stroke-width: 5; }
+  .lane { position: absolute; left: 0; right: 0; border-top: 3px dashed color-mix(in srgb, currentColor 30%, transparent); }
+  .lane span { position: absolute; left: 0; top: 10px; width: 160px; font: 700 24px/1.2 var(--mono); }
+  .node { position: absolute; padding: 10px 12px; display: flex; flex-direction: column; justify-content: center; text-align: center; gap: 6px; }
+  .node b { font: 800 30px/1.2 var(--head); display: block; }
+  .node small { font: 500 23px/1.25 var(--body); display: block; }
+  .ring { position: absolute; border: 8px solid var(--signal); border-radius: 24px; opacity: 0; }
+  .tag { position: absolute; transform: translate(-50%, -50%); background: var(--paper); color: var(--ink); padding: 2px 8px;
+         font: 500 23px var(--mono); white-space: nowrap; }
+</style>
+</head>
+<body>
+  <header><h1 id="title"></h1></header>
+  <div class="board" id="board"><svg id="svg" viewBox="0 0 1504 624"></svg></div>
+  <div class="cover" id="cover"></div>
+<script>
+const D = /*DATA*/null;
+/*BASE_JS*/
+const W = 1504, H = 624, NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs) => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  $('svg').appendChild(e);
+  return e;
+};
+let box = {}, walk = [], dot;
+page(() => {
+  const board = $('board');
+  const left = D.lanes.length ? 180 : 0;
+  const cw = (W - left) / D.cols, rh = H / D.rows;
+  const bw = Math.min(330, cw - (D.cols > 5 ? 36 : 72)), bh = Math.min(160, rh - (D.rows > 3 ? 36 : 56));
+  D.lanes.forEach(l => {
+    const d = make(board, 'lane', `<span>${esc(l.name)}</span>`);
+    d.style.cssText = `top:${l.row * rh}px;height:${l.rows * rh}px`;
+    fit(d.firstChild, 22);
+  });
+  D.nodes.forEach(n => {
+    const b = { x: left + (n.col + 0.5) * cw - bw / 2, y: (n.row + 0.5) * rh - bh / 2, w: bw, h: bh };
+    const at = `left:${b.x}px;top:${b.y}px;width:${bw}px;height:${bh}px`;
+    b.ring = make(board, 'ring');
+    b.ring.style.cssText = `left:${b.x - 11}px;top:${b.y - 11}px;width:${bw + 22}px;height:${bh + 22}px`;
+    const el = make(board, 'node card', `<b>${esc(n.label)}</b>${n.note ? `<small>${esc(n.note)}</small>` : ''}`);
+    el.style.cssText = at + ';margin:0';
+    el.querySelectorAll('b, small').forEach(t => fit(t, 22));
+    box[n.id] = b;
+  });
+  const paths = {};
+  D.edges.forEach(e => {
+    const a = box[e.from], b = box[e.to];
+    const ax = a.x + a.w / 2, ay = a.y + a.h / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2;
+    let p, q, c1, c2;
+    if (Math.abs(ax - bx) < 2) {
+      const s = by > ay ? 1 : -1;
+      p = [ax, ay + s * a.h / 2]; q = [bx, by - s * (b.h / 2 + 8)]; c1 = p; c2 = q;
+    } else if (Math.abs(ay - by) < 2 && (e.back || Math.abs(ax - bx) > cw * 1.5)) {
+      p = [ax, ay + a.h / 2]; q = [bx, by + b.h / 2 + 8]; c1 = [p[0], p[1] + 70]; c2 = [q[0], q[1] + 62];
+    } else {
+      const s = bx > ax ? 1 : -1;
+      p = [ax + s * a.w / 2, ay]; q = [bx - s * (b.w / 2 + 8), by];
+      const m = (p[0] + q[0]) / 2;
+      c1 = [m, p[1]]; c2 = [m, q[1]];
+    }
+    const path = svgEl('path', { class: 'edge', d: `M${p} C${c1} ${c2} ${q}` });
+    paths[e.from + '>' + e.to] = path;
+    const end = path.getPointAtLength(path.getTotalLength()), near = path.getPointAtLength(path.getTotalLength() - 4);
+    const turn = Math.atan2(end.y - near.y, end.x - near.x) * 180 / Math.PI;
+    svgEl('path', { class: 'head', d: 'M8 0 L-10 -10 L-10 10 Z', transform: `translate(${end.x} ${end.y}) rotate(${turn})` });
+    if (e.label) {
+      const mid = path.getPointAtLength(path.getTotalLength() / 2);
+      const tag = make(board, 'tag', esc(e.label));
+      tag.style.left = mid.x + 'px'; tag.style.top = mid.y + 'px';
+    }
+  });
+  walk = D.path.slice(1).map((to, i) => {
+    let path = paths[D.path[i] + '>' + to], back = false;
+    if (!path && paths[to + '>' + D.path[i]]) { path = paths[to + '>' + D.path[i]]; back = true; }
+    return { path, back, from: box[D.path[i]], to: box[to] };
+  });
+  dot = svgEl('circle', { class: 'dot', r: 16 });
+  $('svg').style.zIndex = 2;
+  $('svg').style.pointerEvents = 'none';
+}, t => {
+  const step = D._move + D._rest;
+  const i = Math.max(0, Math.min(walk.length - 1, Math.floor((t - D._start) / step)));
+  const x = Math.max(0, Math.min(1, (t - D._start - i * step) / D._move));
+  const ease = x < 0.5 ? 2 * x * x : 1 - 2 * (1 - x) * (1 - x);
+  const w = walk[i];
+  let at;
+  if (w.path) at = w.path.getPointAtLength(w.path.getTotalLength() * (w.back ? 1 - ease : ease));
+  else at = { x: w.from.x + w.from.w / 2 + (w.to.x - w.from.x) * ease, y: w.from.y + w.from.h / 2 + (w.to.y - w.from.y) * ease };
+  dot.setAttribute('cx', at.x.toFixed(1));
+  dot.setAttribute('cy', at.y.toFixed(1));
+  // The box the dot has reached wears the ring.
+  const here = x >= 1 ? D.path[i + 1] : x <= 0 ? D.path[i] : null;
+  for (const [id, b] of Object.entries(box)) b.ring.style.opacity = id === here ? 1 : 0;
+  dot.style.opacity = x > 0 && x < 1 ? 1 : 0;
+  return i + ':' + ease.toFixed(3);
+});
+</script>
+</body>
+</html>

@@ -307,3 +307,213 @@ def compare(d, base):
     at = [round(0.6 + i * 0.6, 2) for i in range(len(rows))]
     return {**d, 'rows': rows, 'words': {**WORDS, **(d.get('words') or {})}, '_at': at,
             '_end': round(at[-1] + 0.35 + 0.12 * len(d['columns']), 2)}
+
+
+# ------------------------------------------------------------------ diagram
+
+MOVE, REST = 0.9, 0.45
+
+
+def _edges(d):
+    out = []
+    for e in d.get('edges') or []:
+        if isinstance(e, dict):
+            out.append(dict(e))
+        else:
+            out.append({'from': e[0], 'to': e[1], **({'label': e[2]} if len(e) > 2 else {})})
+    return out
+
+
+def check_diagram(d):
+    nodes = d.get('nodes')
+    if not isinstance(nodes, list) or not 3 <= len(nodes) <= 8:
+        return ['diagram needs "nodes": 3 to 8 of {"id": ..., "label": ...}']
+    if any(not isinstance(n, dict) or not n.get('id') or not n.get('label') for n in nodes):
+        return ['each diagram node needs "id" and "label"']
+    ids = [n['id'] for n in nodes]
+    if len(set(ids)) != len(ids):
+        return ['diagram node ids must be different']
+    try:
+        edges = _edges(d)
+        used = [x for e in edges for x in (e['from'], e['to'])] + list(d.get('path') or [])
+    except (IndexError, KeyError, TypeError):
+        return ['each diagram edge is ["from", "to"] or {"from": ..., "to": ..., "label": ...}']
+    if not edges:
+        return ['diagram needs "edges"']
+    unknown = sorted({str(x) for x in used if x not in ids})
+    return [f'diagram edges or path name unknown nodes: {", ".join(unknown)}'] if unknown else []
+
+
+def diagram(d, base):
+    nodes, edges = [dict(n) for n in d['nodes']], _edges(d)
+    ids = [n['id'] for n in nodes]
+    out = {i: [e for e in edges if e['from'] == i] for i in ids}
+    # An edge that closes a loop is a "back" edge: it does not push its target to the right.
+    state, order = {}, []
+
+    def visit(i):
+        state[i] = 1
+        for e in out[i]:
+            if state.get(e['to']) == 1:
+                e['back'] = True
+            elif e['to'] not in state:
+                visit(e['to'])
+        state[i] = 2
+        order.insert(0, i)
+
+    for i in ids:
+        if i not in state:
+            visit(i)
+    by_id = {n['id']: n for n in nodes}
+    names = list(d.get('lanes') or [])
+    for n in nodes:
+        if n.get('lane') and n['lane'] not in names:
+            names.append(n['lane'])
+    if names and any(not n.get('lane') for n in nodes):
+        raise ValueError('give every node a "lane", or none of them')
+    col, taken = {i: 0 for i in ids}, set()
+    for i in order:
+        lane = by_id[i].get('lane')
+        # In lanes an arrow to another lane can go straight down, which keeps the picture narrow.
+        while names and (lane, col[i]) in taken:
+            col[i] += 1
+        taken.add((lane, col[i]))
+        for e in out[i]:
+            if not e.get('back'):
+                step = 0 if names and by_id[e['to']].get('lane') != lane else 1
+                col[e['to']] = max(col[e['to']], col[i] + step)
+    cols = max(col.values()) + 1
+    lanes, row, rows = [], {}, 0
+    for name in names or [None]:
+        stack = {}
+        for i in ids:
+            if (by_id[i].get('lane') if names else None) == name:
+                row[i] = rows + stack.get(col[i], 0)
+                stack[col[i]] = stack.get(col[i], 0) + 1
+        high = max(stack.values(), default=1)
+        if name:
+            lanes.append({'name': name, 'row': rows, 'rows': high})
+        rows += high
+    if not names and rows == 1 and cols > 4:  # a long chain turns back on a second row
+        half = (cols + 1) // 2
+        for i in ids:
+            if col[i] >= half:
+                col[i], row[i] = 2 * half - 1 - col[i], 1
+        cols, rows = half, 2
+    path = list(d.get('path') or [])
+    if len(path) < 2:
+        path, seen = [order[0]], {order[0]}
+        while True:
+            nxt = [e['to'] for e in out[path[-1]] if e['to'] not in seen]
+            if not nxt:
+                break
+            path.append(nxt[0])
+            seen.add(nxt[0])
+        if len(path) < 2:
+            path = [edges[0]['from'], edges[0]['to']]
+    for n in nodes:
+        n['col'], n['row'] = col[n['id']], row[n['id']]
+    return {**d, 'nodes': nodes, 'edges': edges, 'lanes': lanes, 'cols': cols, 'rows': rows, 'path': path,
+            '_start': 0.8, '_move': MOVE, '_rest': REST,
+            '_end': round(0.8 + (len(path) - 1) * (MOVE + REST), 2)}
+
+
+# ------------------------------------------------------------------ code
+
+MAX_LINES, MAX_COLS = 18, 96
+EXT = {'.py': 'python', '.js': 'javascript', '.mjs': 'javascript', '.ts': 'typescript', '.tsx': 'typescript',
+       '.jsx': 'javascript', '.go': 'go', '.rs': 'rust', '.java': 'java', '.c': 'c', '.h': 'c', '.cpp': 'c',
+       '.cs': 'java', '.rb': 'ruby', '.sh': 'shell', '.sql': 'sql', '.yml': 'yaml', '.yaml': 'yaml',
+       '.toml': 'toml', '.json': 'json'}
+WORDLIST = ('and as assert async await break case catch class const continue def default defer del do elif else '
+            'end enum except export extends false False finally fn for from func function go if impl implements '
+            'import in interface is lambda let match mod mut new nil None not null of or package pass pub raise '
+            'return select self static struct super switch this throw trait true True try type typeof use var '
+            'void while with yield echo then fi done').split()
+SQL_WORDS = ('select from where join left right inner on group by order limit insert into values update set delete '
+             'create table index and or not null as having union distinct').split()
+
+
+def _pattern(lang):
+    if lang in ('python', 'ruby', 'shell', 'yaml', 'toml'):
+        comment = r'(?<![\w$])#[^\n]*'
+    elif lang == 'sql':
+        comment = r'--[^\n]*|/\*[\s\S]*?\*/'
+    else:
+        comment = r'//[^\n]*|/\*[\s\S]*?\*/'
+    string = r'"""[\s\S]*?"""|\'\'\'[\s\S]*?\'\'\'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|'
+    string += r"'(?:\\.|[^'\\\n])'" if lang == 'rust' else r"'(?:\\.|[^'\\\n])*'"
+    return re.compile(rf'(?P<m>{comment})|(?P<q>{string})|(?P<n>\b\d[\d_.xXa-fA-F]*\b)|(?P<w>[A-Za-z_]\w*)')
+
+
+def tokens(text, lang):
+    """The text as lines of [piece, class]: k keyword, q string, n number, m comment, fn call."""
+    words = set(SQL_WORDS if lang == 'sql' else WORDLIST)
+    lines, pos = [[]], 0
+
+    def add(piece, cls):
+        for i, part in enumerate(piece.split('\n')):
+            if i:
+                lines.append([])
+            if not part:
+                continue
+            if lines[-1] and lines[-1][-1][1] == cls:
+                lines[-1][-1][0] += part
+            else:
+                lines[-1].append([part, cls])
+
+    for m in _pattern(lang).finditer(text):
+        add(text[pos:m.start()], '')
+        kind, piece = m.lastgroup, m.group(0)
+        if kind == 'w':
+            if (piece.lower() if lang == 'sql' else piece) in words:
+                kind = 'k'
+            else:
+                kind = 'fn' if text[m.end():m.end() + 1] == '(' else ''
+        add(piece, kind)
+        pos = m.end()
+    add(text[pos:], '')
+    return lines
+
+
+def _block(d, key, base):
+    if d.get(key + '_file'):
+        text = (Path(base) / d[key + '_file']).read_text(encoding='utf-8')
+    else:
+        text = d.get(key) or ''
+        text = '\n'.join(text) if isinstance(text, list) else str(text)
+    return text.replace('\r', '').replace('\t', '    ').strip('\n')
+
+
+def check_code(d):
+    if all(d.get(k) or d.get(k + '_file') for k in ('before', 'after')):
+        return []
+    return ['code needs "before" and "after" (text), or "before_file" and "after_file"']
+
+
+def code(d, base):
+    import difflib
+    lang = d.get('lang') or EXT.get(Path(d.get('after_file') or d.get('file') or '').suffix.lower(), '')
+    old, new = _block(d, 'before', base), _block(d, 'after', base)
+    a, b = old.split('\n'), new.split('\n')
+    if max(len(a), len(b)) > MAX_LINES or max(map(len, a + b)) > MAX_COLS:
+        raise ValueError(f'code shows at most {MAX_LINES} lines of {MAX_COLS} characters. Cut to the part that changed.')
+    ta, tb = tokens(old, lang), tokens(new, lang)
+    lines = []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        if op == 'equal':
+            lines += [{'kind': 'same', 'segs': s} for s in tb[j1:j2]]
+        else:
+            lines += [{'kind': 'del', 'segs': s} for s in ta[i1:i2]]
+            lines += [{'kind': 'add', 'segs': s} for s in tb[j1:j2]]
+    mark = 1.4  # the old code is read first
+    gone = mark + 1.0
+    t = gone + (0.6 if any(x['kind'] == 'del' for x in lines) else 0)
+    for x in lines:
+        if x['kind'] == 'del':
+            x['at'] = gone
+        elif x['kind'] == 'add':
+            x['at'] = round(t, 2)
+            t += 0.3
+    return {**d, 'lang': lang, '_lines': lines, '_mark': mark, '_turn': gone, '_wide': max(map(len, a + b)),
+            '_tall': max(len(a), len(b)), '_end': round(t + 0.2, 2)}

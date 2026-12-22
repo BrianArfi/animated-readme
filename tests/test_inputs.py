@@ -16,6 +16,20 @@ def test_cast_file(tmp_path):
     assert data['_end'] < 4, 'a long wait is cut short'
 
 
+def test_diagram_layout():
+    nodes = [{'id': str(i), 'label': 'box'} for i in range(6)]
+    chain = [[str(i), str(i + 1)] for i in range(5)] + [['5', '0']]
+    got = T.diagram({'nodes': nodes, 'edges': chain}, '.')
+    assert got['rows'] == 2 and got['cols'] == 3 and got['path'] == [str(i) for i in range(6)]
+    assert len({(n['col'], n['row']) for n in got['nodes']}) == 6
+
+
+def test_code_diff_and_tokens():
+    got = T.code({'before': 'a = 1\nprint(a)  # old', 'after': 'a = 2\nprint(a)  # old', 'lang': 'python'}, '.')
+    assert [x['kind'] for x in got['_lines']] == ['del', 'add', 'same']
+    assert ['print', 'fn'] in got['_lines'][2]['segs'] and ['# old', 'm'] in got['_lines'][2]['segs']
+
+
 def test_input_checks():
     def said(template, data):
         scene = {'name': 'x', 'template': template, 'gif': 'x.gif', 'alt': 'a' * 60, 'data': data}

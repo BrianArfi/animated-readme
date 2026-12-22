@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Code before and after</title>
+<!-- Scene template: code. The old lines are marked and leave, the new ones come in one by one. -->
+<style>
+/*BASE_CSS*/
+  html, body { height: 900px; }
+  header h1 { flex: 1; min-width: 0; }
+  .pill { flex: none; position: relative; width: 260px; height: 58px; margin-left: 24px; }
+  .pill span { position: absolute; inset: 0; display: grid; place-items: center; border: 3px solid var(--ink);
+               border-radius: 12px; font: 800 26px var(--head); white-space: nowrap; overflow: hidden; }
+  .pill .b { background: var(--surface); }
+  .pill .f { background: var(--signal); color: var(--on-signal); }
+  .term { position: absolute; left: 48px; right: 48px; top: 132px; bottom: 40px; background: var(--ink); color: #E6EDF3;
+          border: 3px solid var(--ink); border-radius: 16px; box-shadow: 6px 6px 0 var(--field); overflow: hidden; }
+  .term .chrome { height: 54px; background: #0A3833; display: flex; align-items: center; gap: 10px; padding: 0 20px; }
+  .term .chrome i { width: 15px; height: 15px; border-radius: 50%; background: #2C5C55; }
+  .term .chrome span { margin-left: 12px; color: #B4CBC4; font: 500 22px var(--mono); white-space: nowrap; }
+  .term .s { padding: 20px 0; font: 400 28px/1.55 var(--mono); }
+  .ln { height: 1.55em; white-space: pre; position: relative; padding-left: 70px; overflow: hidden; }
+  .ln .g { position: absolute; left: 28px; font-weight: 700; }
+  .ln .wash { position: absolute; inset: 0; opacity: 0; }
+  .ln .t { position: relative; }
+  .del .wash { background: rgba(255, 110, 100, .26); }
+  .add .wash { background: rgba(120, 230, 130, .2); border-left: 8px solid #8FE388; }
+  .k { color: #FF9FB2; } .q { color: #B5E88A; } .n { color: #F2D16B; } .m { color: #9FB0BC; } .fn { color: #9CCBFF; }
+</style>
+</head>
+<body>
+  <header><h1 id="title"></h1><div class="pill"><span class="b" id="pb"></span><span class="f" id="pf"></span></div></header>
+  <div class="term"><div class="chrome"><i></i><i></i><i></i><span id="file"></span></div><div class="s" id="s"></div></div>
+  <div class="cover" id="cover"></div>
+<script>
+const D = /*DATA*/null;
+/*BASE_JS*/
+page(() => {
+  $('file').textContent = D.file || D.lang || '';
+  $('pb').textContent = D.beforeLabel || 'before';
+  $('pf').textContent = D.afterLabel || 'after';
+  fit($('pb'), 22); fit($('pf'), 22);
+  const s = $('s');
+  const px = Math.max(22, Math.min(38, Math.floor(1350 / (Math.max(D._wide, 30) * 0.62)), Math.floor(650 / (D._tall * 1.55))));
+  s.style.fontSize = px + 'px';
+  const high = px * 1.55 + 'px';
+  D._lines.forEach(l => {
+    const mark = l.kind === 'del' ? '-' : l.kind === 'add' ? '+' : '';
+    const row = make(s, 'ln ' + l.kind, `<i class="wash"></i><span class="g">${mark}</span><span class="t">` +
+      l.segs.map(([text, cls]) => cls ? `<span class="${cls}">${esc(text)}</span>` : esc(text)).join('') + '</span>');
+    row.style.height = high;
+    const wash = row.firstChild, gutter = row.children[1];
+    if (l.kind === 'del') {
+      anim(wash, [{ opacity: 0 }, { opacity: 1 }], 0.3, D._mark);
+      anim(gutter, [{ opacity: 0 }, { opacity: 1 }], 0.3, D._mark);
+      anim(row, [{ height: high, opacity: 1 }, { height: '0px', opacity: 0 }], 0.45, l.at, 'ease-in-out');
+    } else if (l.kind === 'add') {
+      anim(row, [{ height: '0px', opacity: 0 }, { height: high, opacity: 1 }], 0.4, l.at, 'ease-out');
+      anim(wash, [{ opacity: 0 }, { opacity: 1 }], 0.3, l.at);
+    }
+  });
+  anim($('pb'), [{ opacity: 1 }, { opacity: 0 }], 0.25, D._turn, 'linear');
+  anim($('pf'), [{ opacity: 0 }, { opacity: 1 }], 0.25, D._turn, 'linear');
+});
+</script>
+</body>
+</html>

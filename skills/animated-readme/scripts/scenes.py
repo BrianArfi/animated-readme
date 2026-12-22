@@ -44,6 +44,8 @@ TEMPLATES.update({
     'numbers': _spec('numbers', (1600, 700)),
     'bars': _spec('bars', (1600, 800)),
     'compare': _spec('compare', (1600, 900)),
+    'diagram': _spec('diagram', (1600, 800)),
+    'code': _spec('code', (1600, 900)),
 })
 SIZES = {k: (*v['size'], v['seconds']) for k, v in TEMPLATES.items()}
 
