@@ -93,7 +93,15 @@ Three pictures (hero, before and after, how it works; 396 frames), rendered by b
 
 Two renders give identical bytes. With the built-in encoder, the mean colour error against the source frames is 0.08 to 0.17 of 255 (0.78 to 1.21 with ffmpeg).
 
-<!-- measured: Kubi fills this after the old-against-new test -->
+The whole job, given to the same agent (Claude Sonnet 5.5 in Claude Code) with both versions: write the README of a small real project and draw its three GIFs. One run each:
+
+| | 0.1.0 | 1.0.0 |
+| :--- | :--- | :--- |
+| Steps the agent takes | 21 | 9 |
+| Text the agent writes | 8,271 tokens | 3,622 tokens |
+| Cost and time of the whole run | $0.29, 207 s | $0.16, 68 s |
+
+One project on one busy computer, so your numbers will differ. [Repeat the runs](evals/measured.md).
 
 ## How it works
 
