@@ -29,6 +29,7 @@
 - `**word**` in a title now marks the word in every template, not only in `hero`.
 - A long typed prompt was reported as cut off, or shrunk until nobody could read it. It breaks between words now.
 - Plain words where a picture expects cards or steps, or more cards than fit, gave a picture with parts missing. Plain words are taken now, and the rest is refused with one line that says what to change.
+- In some styles the text of a highlighted step could not be read, depending on its place in the row. Every place is tested in every style now.
 - Words in headlines stood too close together.
 - Cards in `how-it-works` were half empty.
 - The art deco style no longer gets false low contrast reports.

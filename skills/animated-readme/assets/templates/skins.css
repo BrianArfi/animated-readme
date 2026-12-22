@@ -898,3 +898,9 @@ html[data-style="artdeco"] {
   body .foot b { background: none; color: #E6C97A; padding: 0; }
   body .arrow { color: #C9A24B; }
 }
+
+/* after every style: a highlighted step keeps its own colours, wherever it stands in the row */
+html[data-style] {
+  body .step.hi, body .step.hi h2 { color: var(--hi-fg); }
+  body .step.hi li { background: var(--hi-li-bg); }
+}

@@ -92,6 +92,33 @@ def test_every_template_in_every_style(browser, tmp_path):
     assert not found, '\n'.join(found)
 
 
+def test_a_highlighted_step_reads_well_in_every_style(browser, tmp_path):
+    """Any of four steps may be the highlighted one, and a style may colour the steps by their place in the row."""
+    from concurrent.futures import ThreadPoolExecutor
+    w, h = S.TEMPLATES['how-it-works']['size']
+    jobs = []
+    for at in range(4):
+        steps = [{'title': 'Step %d' % (n + 1), 'items': ['A line of text', 'One more line'], 'highlight': n == at}
+                 for n in range(4)]
+        scene = {'template': 'how-it-works', 'data': {'title': 'Four steps', 'steps': steps, 'loop': 'And again'}}
+        for style in (None, 'dark', *S.STYLES):
+            page = tmp_path / f'{style}-{at}.html'
+            page.write_text(S.fill('how-it-works', scene['data'], 12, None if style == 'dark' else style,
+                                   dark=style == 'dark'), encoding='utf-8')
+            jobs.append((f'{style}, step {at + 1}', page))
+
+    def check(job):
+        shooter = engine.Shooter(browser, job[1], w, h)
+        try:
+            return [f'{job[0]}: {line}' for line in shooter.check(engine.moments(12))]
+        finally:
+            shooter.close()
+
+    with ThreadPoolExecutor(4) as pool:
+        found = [line for lines in pool.map(check, jobs) for line in lines]
+    assert not found, '\n'.join(found)
+
+
 def test_checker_reports_real_problems(browser, tmp_path):
     page = tmp_path / 'bad.html'
     page.write_text('<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">'

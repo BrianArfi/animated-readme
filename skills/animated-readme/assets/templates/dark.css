@@ -19,6 +19,7 @@ html[data-dark]:not([data-style]) .stage { border-color: var(--line); box-shadow
 html[data-dark]:not([data-style]) .card .k { color: var(--warn); }
 html[data-dark]:not([data-style]) .caption { color: #8FA9A0; }
 html[data-dark]:not([data-style]) .step li { background: #202E29; border-color: var(--line); }
+html[data-dark]:not([data-style]) .step.hi { background: var(--signal); }
 html[data-dark]:not([data-style]) .step.hi li { background: #101B17; border-color: var(--line); }
 html[data-dark]:not([data-style]) .row { border-color: var(--line); }
 html[data-dark]:not([data-style]) .row p em,
