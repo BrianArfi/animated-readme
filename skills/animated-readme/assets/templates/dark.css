@@ -1,0 +1,35 @@
+/* The dark version of the built-in look ("dark": true or --dark). A skin from skins.css has its own
+   palette, so engine.py turns a light skin dark instead (see SETUP there). */
+html[data-dark]:not([data-style]) {
+  color-scheme: dark;
+  --paper: #0E1614; --ink: #E4EEE9; --field: #4FA890; --surface: #18231F; --deep: #06100D; --line: #3A4B45;
+}
+html[data-dark]:not([data-style]) .sub { color: #B7CCC4; }
+html[data-dark]:not([data-style]) .term { background: var(--deep); border-color: var(--line); }
+html[data-dark]:not([data-style]) .chrome,
+html[data-dark]:not([data-style]) .term .chrome { background: #12251F; }
+html[data-dark]:not([data-style]) .card,
+html[data-dark]:not([data-style]) .step,
+html[data-dark]:not([data-style]) .loop,
+html[data-dark]:not([data-style]) .after,
+html[data-dark]:not([data-style]) .pill .b { background: var(--surface); border-color: var(--line); box-shadow: 5px 5px 0 var(--deep); }
+html[data-dark]:not([data-style]) .after { box-shadow: none; }
+html[data-dark]:not([data-style]) .before { background: #131D1A; }
+html[data-dark]:not([data-style]) .stage { border-color: var(--line); box-shadow: 6px 6px 0 var(--deep); }
+html[data-dark]:not([data-style]) .card .k { color: var(--warn); }
+html[data-dark]:not([data-style]) .caption { color: #8FA9A0; }
+html[data-dark]:not([data-style]) .step li { background: #202E29; border-color: var(--line); }
+html[data-dark]:not([data-style]) .step.hi li { background: #101B17; border-color: var(--line); }
+html[data-dark]:not([data-style]) .row { border-color: var(--line); }
+html[data-dark]:not([data-style]) .row p em,
+html[data-dark]:not([data-style]) code { background: #24352F; }
+/* Text that sits on the light accent stays dark. */
+html[data-dark]:not([data-style]) h1 mark,
+html[data-dark]:not([data-style]) .foot b,
+html[data-dark]:not([data-style]) .row b.t,
+html[data-dark]:not([data-style]) .card .k i,
+html[data-dark]:not([data-style]) .step.hi,
+html[data-dark]:not([data-style]) .step.hi h2 { color: #072B27; }
+html[data-dark]:not([data-style]) .step.hi li { color: var(--ink); }
+html[data-dark]:not([data-style]) .step .n,
+html[data-dark]:not([data-style]) .step.hi .n { background: var(--deep); color: var(--signal); }
