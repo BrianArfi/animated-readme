@@ -189,7 +189,7 @@ def check(path):
         if re.match(r'\s*(#|\||!\[|\[!\[|<[^>]+>\s*$|- |\* |\d+\. )', s):
             continue
         words = re.sub(r'!?\[([^\]]*)\]\([^)]*\)|<[^>]+>', r' \1 ', s).split()
-        if len(words) >= 6 and 'TODO' not in words[0]:
+        if len(words) >= 4 and 'TODO' not in words[0]:
             plain = True
             break
     if not plain:

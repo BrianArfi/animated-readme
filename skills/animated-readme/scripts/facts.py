@@ -364,7 +364,7 @@ class Facts:
         for f, run in (('package.json', self.package_json), ('pyproject.toml', self.pyproject),
                        ('setup.cfg', self.setup_cfg), ('Cargo.toml', self.cargo), ('go.mod', self.go_mod),
                        ('.claude-plugin/plugin.json', self.plugin)):
-            if f in self.names or (f == 'setup.cfg' and 'setup.py' in self.names):
+            if f in self.names:
                 run()
         self.skills()
         self.other_builds()
