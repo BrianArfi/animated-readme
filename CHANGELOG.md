@@ -1,8 +1,6 @@
 # Changelog
 
-## [1.0.0]
-
-Work in progress, not released.
+## [1.0.0] - 2026-12-22
 
 ### Added
 - `readme.py facts`, `init` and `lint`.
@@ -10,6 +8,8 @@ Work in progress, not released.
 - `readme.py render` and `readme.py snippets`. Unchanged scenes are skipped, one contact sheet is written.
 - A GIF encoder that needs no ffmpeg, size budget, dark versions (`--dark`), other languages (`--lang`), `webp` and `mp4` outputs (ffmpeg).
 - Plugin manifests, so the repo installs as a plugin.
+- `source_label` sets the word before a source (default "Source").
+- `evals/evals.json` and `SECURITY.md`.
 - Fonts ship with the skill. A template render uses no network.
 - 17 styles for the scenes, chosen with a new `style` key in `readme-scenes.json`: math, typographic, cutpaper, sketchbook, riso, terminal, isometric, blueprint, brutalist (neo brutalism), whiteboard, liquid, holo, glass, clay, ascii, pixel, artdeco. Without `style` the original look is unchanged.
 - `assets/style-gallery.html`: one static page with a live sample of every style, to choose from by eye.

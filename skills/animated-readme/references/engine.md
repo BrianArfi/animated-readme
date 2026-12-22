@@ -17,9 +17,23 @@ It never uses the network for templates and custom `html` scenes.
 
 ## A new template
 
-1. Add `assets/templates/<name>.html` with `const D = /*DATA*/null;`, `<html lang="en">` and `</head>`.
-2. Add an entry to `TEMPLATES` in `scripts/scenes.py`: `size`, `seconds`, `need`, and when needed
-   `seconds_from(data)` and `prepare(data, base_dir)` (read input files, inline them with `data_uri`).
-3. `D._dur` is the length in seconds. `D.theme` holds CSS variables. The fonts "Archivo", "Inter"
-   and "JetBrains Mono" are added by the renderer.
-4. Dark mode: see the variables in `assets/templates/dark.css`.
+Copy `assets/templates/bars.html` and its functions. Four places change:
+
+1. `assets/templates/<name>.html`: `<html lang="en">`, `</head>`, `/*BASE_CSS*/` inside `<style>`,
+   then `const D = /*DATA*/null;` and `/*BASE_JS*/` in the script. The renderer fills both marks
+   from `assets/templates/base.css` and `base.js`.
+2. In the script call `page(build, frame)`. `build()` runs once, after the fonts load.
+   `frame(seconds)` is optional and returns a key: equal keys share one picture. Helpers: `make`,
+   `esc`, `anim`, `appear`, `fit(element, minPx)`. Use `header h1#title` and `div.cover#cover`.
+3. `scripts/template_inputs.py`: `check_<name>(data)` returns a list of messages (empty is fine),
+   `<name>(data, base_dir)` returns the data with `_end`, the second the last thing appears. Read
+   and inline input files here.
+4. `scripts/scenes.py`: add `'<name>': _spec('<name>', (1600, 900))` to `TEMPLATES.update`.
+
+Then add a made-up scene to `tests/fixtures.py`: the tests render it in all styles and check
+its text. Check your work with `python scripts/readme.py render --check`, then `render`, and look
+at the contact sheet once, also with `--dark`. A style colours `.card` itself, so set no text
+colour inside a card.
+
+`D._dur` is the length in seconds. `D.theme` holds CSS variables. The fonts "Archivo", "Inter"
+and "JetBrains Mono" are added by the renderer. Dark mode variables: `assets/templates/dark.css`.

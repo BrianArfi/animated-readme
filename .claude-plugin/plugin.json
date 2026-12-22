@@ -1,7 +1,7 @@
 {
   "name": "animated-readme",
   "version": "1.0.0",
-  "description": "Write or rewrite a GitHub README that a visitor gets in ten seconds, with animated GIFs rendered from HTML and alt text for each.",
+  "description": "Write or rewrite a GitHub README that a visitor gets in ten seconds, with animated GIFs and pictures rendered from HTML and alt text for each.",
   "author": {
     "name": "Brian Arfi",
     "url": "https://brianarfi.com"

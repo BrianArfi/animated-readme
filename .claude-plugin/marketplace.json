@@ -5,13 +5,15 @@
     "url": "https://brianarfi.com"
   },
   "metadata": {
-    "description": "Write or rewrite a GitHub README that a visitor gets in ten seconds, with animated GIFs rendered from HTML and alt text for each."
+    "description": "Write or rewrite a GitHub README that a visitor gets in ten seconds, with animated GIFs and pictures rendered from HTML and alt text for each.",
+    "version": "1.0.0"
   },
   "plugins": [
     {
       "name": "animated-readme",
       "source": "./",
-      "description": "Write or rewrite a GitHub README that a visitor gets in ten seconds, with animated GIFs rendered from HTML and alt text for each."
+      "description": "Write or rewrite a GitHub README that a visitor gets in ten seconds, with animated GIFs and pictures rendered from HTML and alt text for each.",
+      "version": "1.0.0"
     }
   ]
 }

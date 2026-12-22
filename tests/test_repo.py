@@ -2,6 +2,9 @@
 import json
 import re
 import subprocess
+import sys
+
+import pytest
 
 from conftest import ROOT, SKILL
 import readme
@@ -82,3 +85,34 @@ def test_nothing_private():
                 r'-----BEGIN [A-Z ]*PRIVATE KEY']
     found = [(f, p) for f in TEXT for p in patterns if re.search(p, read(f))]
     assert not found, found
+
+
+def test_evals():
+    data = json.loads(read('evals/evals.json'))
+    assert data['skill_name'] == 'animated-readme' and 6 <= len(data['evals']) <= 10
+    assert all(e['prompt'] and e['expected'] for e in data['evals'])
+    assert len({e['id'] for e in data['evals']}) == len(data['evals'])
+
+
+def test_readme_install_block():
+    block = re.search(r'<!-- install:start -->(.*?)<!-- install:end -->', read('README.md'), re.S).group(1)
+    for line in ('claude plugin install animated-readme --marketplace BrianArfi/animated-readme',
+                 'npx skills add BrianArfi/animated-readme', 'claude.ai/customize/skills'):
+        assert line in block, line
+
+
+def test_links_and_pictures_exist():
+    for f in FILES:
+        if not f.endswith('.md') or f.startswith('tests/'):
+            continue
+        text = re.sub(r'```.*?```|`[^`\n]*`', '', read(f), flags=re.S)
+        for target in re.findall(r'\]\(([^)\s#]+)', text) + re.findall(r'(?:src|srcset)="([^"]+)"', text):
+            if '://' not in target and not target.startswith('mailto:'):
+                assert ((ROOT / f).parent / target).exists(), f'{f}: {target}'
+
+
+@pytest.mark.parametrize('script', ['readme.py', 'record_html.py', 'render.py'])
+def test_help_from_another_folder(tmp_path, script):
+    run = subprocess.run([sys.executable, str(SKILL / 'scripts' / script), '--help'], cwd=tmp_path,
+                         capture_output=True, timeout=30)
+    assert run.returncode == 0, run.stderr

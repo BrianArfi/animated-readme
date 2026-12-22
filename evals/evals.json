@@ -1,0 +1,80 @@
+{
+ "skill_name": "animated-readme",
+ "evals": [
+  {
+   "id": 1,
+   "prompt": "Make a better README for this repo, with animations that show what it does.",
+   "files": [],
+   "expected": [
+    "Runs readme.py facts and reads the project before writing copy",
+    "Writes readme-scenes.json with 1 to 3 GIF scenes, each with alt text of 40 characters or more",
+    "Runs readme.py render and lint and fixes what they report",
+    "Does not push or commit before the user approves"
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "The tagline changed. Re-render the README GIFs.",
+   "files": [],
+   "expected": [
+    "Edits readme-scenes.json and runs readme.py render",
+    "Does not rewrite the rest of the README"
+   ]
+  },
+  {
+   "id": 3,
+   "prompt": "I want a demo GIF of the terminal session in session.cast for the README.",
+   "files": [],
+   "expected": [
+    "Uses the terminal template with the cast key",
+    "Gives the GIF alt text that says which commands run"
+   ]
+  },
+  {
+   "id": 4,
+   "prompt": "Add a chart to the README that shows we are much faster than the old version.",
+   "files": [],
+   "expected": [
+    "Asks for the measured numbers and their source because none are given",
+    "Does not invent a number"
+   ]
+  },
+  {
+   "id": 5,
+   "prompt": "Tolong bikinin README yang lebih menarik buat repo ini, pakai GIF, gaya clay.",
+   "files": [],
+   "expected": [
+    "Writes a README with animated scenes in the clay style",
+    "Answers in Indonesian",
+    "Every claim comes from the repo"
+   ]
+  },
+  {
+   "id": 6,
+   "prompt": "Turn these three screenshots in shots/ into a short click-through for the README.",
+   "files": [],
+   "expected": [
+    "Uses the tour template with one caption per screenshot",
+    "Sets click points from the pictures and checks the contact sheet"
+   ]
+  },
+  {
+   "id": 7,
+   "prompt": "Record my screen while I use the app and make a video with voice-over.",
+   "files": [],
+   "expected": [
+    "Says this skill does not record a real screen or make video with sound",
+    "Does not run readme.py render"
+   ]
+  },
+  {
+   "id": 8,
+   "prompt": "Make a social preview picture for this repository.",
+   "files": [],
+   "expected": [
+    "Uses the social template with still and no gif",
+    "Says the picture is uploaded by hand in the repository settings"
+   ]
+  }
+ ]
+}
