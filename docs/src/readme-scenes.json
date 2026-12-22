@@ -1,0 +1,88 @@
+{
+ "theme": {
+  "paper": "#F1F3EE",
+  "field": "#0D453E",
+  "ink": "#072B27",
+  "signal": "#C8F751",
+  "warn": "#F2A65A"
+ },
+ "scenes": [
+  {
+   "name": "hero",
+   "template": "hero",
+   "gif": "../hero.gif",
+   "seconds": 9,
+   "alt": "Animated. On the left, the headline \"Turn your README into a demo people watch\". On the right, a terminal types \"Make an animated README for this repo.\", then reads the project, writes the copy, fills three scenes and renders hero.gif at 0.6 MB. A card lands: README ready for your review, with a headline and a Sound familiar section, three GIFs with alt text, and two claims flagged because the repo has no source for them. Last line: nothing is pushed until you approve it.",
+   "data": {
+    "eyebrow": "animated-readme · an agent skill",
+    "title": "Turn your README into a **demo people watch**",
+    "subtitle": "Your agent reads the project, writes the README copy, and renders animated GIFs that show what it does.",
+    "prompt": "Make an animated README for this repo.",
+    "lines": [
+     "reading README.md, docs/ and src/",
+     "writing the copy: problem, who, before and after",
+     "filling 3 scenes from the templates",
+     "rendering frame by frame: hero.gif, 0.6 MB"
+    ],
+    "result": {
+     "title": "README ready for your review",
+     "items": [
+      "Headline and a \"Sound familiar?\" section",
+      "3 GIFs, each with full alt text",
+      {
+       "text": "2 claims flagged: no source in the repo",
+       "warn": true
+      }
+     ]
+    },
+    "footnote": "Nothing is pushed until you **approve** it."
+   }
+  },
+  {
+   "name": "how-it-works",
+   "template": "how-it-works",
+   "gif": "../how-it-works.gif",
+   "seconds": 12,
+   "alt": "Animated diagram of four steps, left to right. 1, read the project: README.md, docs and code, who it is for, what is true today. 2, write the copy: problem first in plain words, a before and an after, every claim from the repo. 3, fill the scenes: readme-scenes.json, 11 kinds of scenes, 17 styles. 4, highlighted, render: readme.py render, a GIF plus a still PNG, a size check and alt text. A loop line: copy changed? Edit readme-scenes.json and render again, and the GIFs follow.",
+   "data": {
+    "title": "How it works",
+    "steps": [
+     {
+      "title": "Read the project",
+      "items": [
+       "`README.md`, docs and code",
+       "Who it is for, what it does",
+       "What is true today"
+      ]
+     },
+     {
+      "title": "Write the copy",
+      "items": [
+       "Problem first, in plain words",
+       "A before and an after",
+       "Every claim from the repo"
+      ]
+     },
+     {
+      "title": "Fill the scenes",
+      "items": [
+       "`readme-scenes.json`",
+       "11 kinds of scenes",
+       "17 styles to choose"
+      ]
+     },
+     {
+      "title": "Render",
+      "highlight": true,
+      "items": [
+       "`readme.py render`",
+       "A GIF plus a still PNG",
+       "Size check and alt text"
+      ]
+     }
+    ],
+    "loop": "Copy changed? Edit `readme-scenes.json` and render again. The GIFs follow."
+   }
+  }
+ ]
+}

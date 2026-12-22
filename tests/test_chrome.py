@@ -1,3 +1,4 @@
+# python-ok: public skill, runs on strangers' machines with no build step; plugin directories reject binaries
 """The browser helper: a browser never outlives the script that started it."""
 import os
 import socket
