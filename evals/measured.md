@@ -31,10 +31,11 @@ One run each on 22 December 2026, on the same computer with the same model (Clau
 Repeat it with [Claude Code](https://claude.com/claude-code), signed in. A run costs $0.16 to $0.30. The agent may run commands without asking, so give it an empty folder:
 
 ```bash
-repo=$PWD; run=$(mktemp -d); mkdir -p "$run/.claude/skills"      # in your clone of animated-readme
-cp -r skills/animated-readme "$run/.claude/skills/"
-git clone -q https://github.com/BrianArfi/voiceprint "$run/project" && cd "$run/project" && git checkout -q 53c914c
-rm -rf .git .gitignore NOTICE README.md SKILL.md tests docs/src docs/*.gif docs/*.png examples/sample_sent.jsonl && cd "$run"
+repo=$PWD; run=$(mktemp -d); from=$(mktemp -d)                    # in your clone of animated-readme
+mkdir -p "$run/.claude/skills" && cp -r skills/animated-readme "$run/.claude/skills/" &&
+git clone -q https://github.com/BrianArfi/voiceprint "$from/voiceprint" &&
+git -C "$from/voiceprint" archive --prefix=project/ 53c914c CHANGELOG.md LICENSE scripts \
+  docs/how-it-works.md docs/reference.md examples/draft.md | tar -x -C "$run" && cd "$run" &&
 claude -p "$(cat "$repo/evals/prompt.txt")" --model claude-sonnet-5-5 --output-format json \
   --setting-sources project --strict-mcp-config --permission-mode acceptEdits \
   --allowedTools "Read Write Edit Glob Grep Skill Bash" --max-turns 120 > result.json
