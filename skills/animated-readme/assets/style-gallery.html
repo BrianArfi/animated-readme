@@ -56,7 +56,7 @@
            background:var(--bg); color:var(--ink); font-family:var(--hf, var(--sans)); --ease:cubic-bezier(.16,1,.3,1); --from:translateY(3cqh) scale(.92); --kf:in }
   .stage * { position:relative }
   .stage .deco, .stage .gl, .stage .asc { position:absolute }
-  .hd { position:absolute; left:6cqw; top:8cqh; max-width:88cqw; font-size:7.4cqw; line-height:1.04; font-weight:800; letter-spacing:-.02em }
+  .hd { position:absolute; left:6cqw; top:8cqh; max-width:88cqw; font-size:7.4cqw; line-height:1.04; font-weight:800; letter-spacing:-.02em; word-spacing:.08em }
   .row { position:absolute; left:6cqw; right:6cqw; top:36cqh; display:flex; align-items:center; gap:3cqw }
   .bx { flex:1; height:27cqh; display:grid; place-items:center; font:700 2.7cqw var(--bf, var(--mono)); text-align:center }
   .bx i { font-style:normal; z-index:3 }
@@ -93,7 +93,7 @@
 
   /* ---------- 2 typographic ---------- */
   .st-typographic { --bg:#FAFAF7; --ink:#111; --a:#FF3B1F; --b:#111; --c:#111; --ease:cubic-bezier(.65,0,.35,1); --from:translateY(1.5cqh); --hf:var(--sans); --bf:var(--mono) }
-  .st-typographic .hd { font-size:9.4cqw; font-weight:900; letter-spacing:-.05em; line-height:.95; top:6cqh }
+  .st-typographic .hd { font-size:9.4cqw; font-weight:900; letter-spacing:-.02em; line-height:.95; top:6cqh }
   .st-typographic .bx { border:.18cqw solid rgba(17,17,17,.25); border-top:.9cqw solid var(--ink); place-items:end start; padding:1.4cqw; font-weight:500 }
   .st-typographic .bx::before { content:""; position:absolute; left:0; top:0; width:3.4cqw; height:3.4cqw; background:var(--a) }
   .st-typographic .ar { border-top-width:.2cqw } .st-typographic .ar::after { display:none }
@@ -165,7 +165,7 @@
   /* ---------- 9 neo brutalism (key: brutalist) ---------- */
   .st-brutalist { --bg:#FFF4D6; --ink:#000; --a:#FF5C8A; --b:#3DDC97; --c:#4D7CFE; --hf:var(--sans); --bf:var(--sans); --ease:cubic-bezier(.34,1.7,.64,1); --from:translateY(5cqh) scale(.8) rotate(-2deg) }
   .st-brutalist .deco { inset:0; background:radial-gradient(rgba(0,0,0,.2) 0 .18cqw,transparent .2cqw) 0 0/3.4cqw 3.4cqw }
-  .st-brutalist .hd { text-transform:uppercase; font-weight:900; letter-spacing:-.03em }
+  .st-brutalist .hd { text-transform:uppercase; font-weight:900; letter-spacing:-.02em }
   .st-brutalist .bx { background:var(--f); border:.6cqw solid #000; box-shadow:1.3cqw 1.3cqw 0 #000; text-transform:uppercase; font-weight:900; color:#000 }
   .st-brutalist .ar { border-top-width:.8cqw } .st-brutalist .ar::after { border-width:1.5cqw 0 1.5cqw 2.2cqw; top:-1.5cqw; border-left-color:#000 }
   .st-brutalist .btn { background:var(--a); color:#000; border:.6cqw solid #000; box-shadow:.9cqw .9cqw 0 #000; text-transform:uppercase; font-weight:900 }
@@ -210,7 +210,7 @@
 
   /* ---------- 14 clay 3D ---------- */
   .st-clay { --bg:#F2E8DF; --ink:#4A3B47; --a:#FF8FA3; --b:#7BC8F6; --c:#FFD27D; --hf:var(--round); --bf:var(--round); --kf:squash; --ease:ease-out }
-  .st-clay .hd { font-weight:800; letter-spacing:-.03em; text-shadow:0 .5cqw 0 rgba(255,255,255,.7) }
+  .st-clay .hd { font-weight:800; letter-spacing:-.02em; text-shadow:0 .5cqw 0 rgba(255,255,255,.7) }
   .st-clay .bx { background:radial-gradient(circle at 30% 24%,color-mix(in srgb,var(--f) 45%,#fff),var(--f) 62%); border-radius:4.2cqw; font-weight:800; font-family:var(--round); color:var(--ink);
     box-shadow:inset .9cqw .9cqw 1.8cqw rgba(255,255,255,.75),inset -1.1cqw -1.4cqw 2.2cqw rgba(74,59,71,.2),0 2.6cqh 3.2cqh -.6cqh rgba(74,59,71,.32) }
   .st-clay .ar { border-top:1.1cqw solid #fff; border-radius:99px; box-shadow:0 .6cqh .8cqh rgba(74,59,71,.25); width:4cqw } .st-clay .ar::after { display:none }
@@ -220,7 +220,7 @@
   /* ---------- 15 ASCII art ---------- */
   .st-ascii { --bg:#F4F1E8; --ink:#1A1A1A; --a:#D6336C; --b:#1C7ED6; --c:#2F9E44; --hf:var(--mono); --bf:var(--mono); --kf:typein; --ease:steps(53,end) }
   @keyframes typein { 0% { clip-path:inset(0 100% 0 0) } 28%,86% { clip-path:inset(0 0 0 0) } 95%,100% { clip-path:inset(0 100% 0 0) } }
-  .st-ascii .hd { font-size:5.2cqw; font-weight:700; letter-spacing:-.04em; --kf:typein; --ease:steps(24,end) }
+  .st-ascii .hd { font-size:5.2cqw; font-weight:700; letter-spacing:-.02em; --kf:typein; --ease:steps(24,end) }
   .st-ascii .hd::before { content:"## "; color:var(--a) }
   .st-ascii .row, .st-ascii .ar { display:none }
   .st-ascii .asc { left:6cqw; top:34cqh; margin:0; font:700 2.72cqw/1.18 var(--mono); white-space:pre; color:var(--ink); letter-spacing:0 }

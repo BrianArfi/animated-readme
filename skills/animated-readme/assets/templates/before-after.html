@@ -21,12 +21,12 @@
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
   @keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
   @keyframes bar { 0% { left: 40px; opacity: 0; } 3% { opacity: 1; } 95% { opacity: 1; } 100% { left: 1160px; opacity: 0; } }
-  @keyframes type { from { width: 0; } to { width: var(--chars); } }
+  @keyframes type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
   @keyframes on { from { opacity: 0; } to { opacity: 1; } }
   @keyframes off { from { opacity: 1; } to { opacity: 0; } }
 
   .top { position: absolute; left: 40px; right: 40px; top: 26px; height: 64px; display: flex; align-items: center; gap: 18px; }
-  .top h1 { font: 900 38px/1 var(--head); letter-spacing: -.03em; white-space: nowrap; }
+  .top h1 { font: 900 38px/1 var(--head); letter-spacing: -.02em; word-spacing: .08em; white-space: nowrap; }
   .top .time { font: 700 22px var(--mono); color: var(--field); white-space: nowrap; }
   .pill { margin-left: auto; position: relative; width: 190px; height: 48px; flex: none; }
   .pill span { position: absolute; inset: 0; display: grid; place-items: center; border: 3px solid var(--ink);
@@ -56,7 +56,7 @@
   .term .chrome span { margin-left: 10px; color: #9DB7AF; font: 500 15px var(--mono); }
   .term .s { padding: 18px 20px; color: #DDE7E2; font: 400 18px/1.55 var(--mono); }
   .term .p { color: var(--signal); }
-  .term .typed { display: inline-block; vertical-align: bottom; overflow: hidden; white-space: nowrap; color: #fff; max-width: 380px; }
+  .term .typed { display: inline-block; vertical-align: bottom; white-space: nowrap; color: #fff; }
   .term .line { animation-name: rise; }
   .term .dim { color: #8FB0A7; }
   .term .ok { color: var(--signal); }
@@ -127,7 +127,7 @@ const D = /*DATA*/null;
   // Mono glyphs are about 0.6em wide. Shrink the typed line so a long prompt fits on one line.
   const fitPx = Math.min(18, Math.floor(380 / (Math.max(prompt.length, 1) * 0.6)));
   const T0 = W + 1.1, typeDur = Math.min(1.6, 0.04 * prompt.length + 0.2);
-  let html = `<div><span class="p">&gt; </span><span class="typed a" style="font-size:${fitPx}px;--chars:${prompt.length}ch;animation-name:type;animation-duration:${typeDur}s;animation-timing-function:steps(${Math.max(prompt.length, 1)},end);animation-delay:${T0}s">${esc(prompt)}</span></div>`;
+  let html = `<div><span class="p">&gt; </span><span class="typed a" style="font-size:${fitPx}px;animation-name:type;animation-duration:${typeDur}s;animation-timing-function:steps(${Math.max(prompt.length, 1)},end);animation-delay:${T0}s">${esc(prompt)}</span></div>`;
   let u = T0 + typeDur + 0.2;
   (D.lines || []).forEach(l => {
     const ok = typeof l === 'object' && l.ok;

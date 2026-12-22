@@ -18,12 +18,12 @@
        animation-fill-mode: both; animation-iteration-count: 1; }
   @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
   @keyframes pop { 0% { opacity: 0; transform: scale(.85); } 70% { opacity: 1; transform: scale(1.03); } 100% { opacity: 1; transform: none; } }
-  @keyframes type { from { width: 0; } to { width: var(--chars); } }
+  @keyframes type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
   @keyframes on { from { opacity: 0; } to { opacity: 1; } }
 
   .left { position: absolute; left: 80px; top: 120px; width: 640px; }
   .eyebrow { font: 700 20px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--field); animation-name: rise; animation-delay: .1s; }
-  h1 { font: 900 66px/1.04 var(--head); letter-spacing: -.035em; margin-top: 22px; animation-name: rise; animation-delay: .3s; }
+  h1 { font: 900 66px/1.04 var(--head); letter-spacing: -.02em; word-spacing: .08em; margin-top: 22px; animation-name: rise; animation-delay: .3s; }
   h1 mark { background: var(--signal); color: var(--ink); padding: 0 8px; border-radius: 8px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   .sub { font-size: 27px; line-height: 1.4; margin-top: 26px; color: #23443F; animation-name: rise; animation-delay: .6s; }
 
@@ -34,7 +34,7 @@
   .chrome span { margin-left: 10px; color: #9DB7AF; font: 500 17px var(--mono); }
   .s { padding: 22px 26px; color: #DDE7E2; font: 400 21px/1.6 var(--mono); }
   .p { color: var(--signal); }
-  .typed { display: inline-block; vertical-align: bottom; overflow: hidden; white-space: nowrap; color: #fff; max-width: 620px; }
+  .typed { display: inline-block; vertical-align: bottom; white-space: nowrap; color: #fff; }
   .line { animation-name: rise; }
   .dim { color: #8FB0A7; }
 
@@ -81,7 +81,7 @@ const D = /*DATA*/null;
   // Mono glyphs are about 0.6em wide. Shrink the typed line so a long prompt fits on one line.
   const fitPx = Math.min(21, Math.floor(620 / (Math.max(prompt.length, 1) * 0.6)));
   const T0 = 1.4, typeDur = Math.min(2.2, 0.045 * prompt.length + 0.3);
-  let html = `<div><span class="p">&gt; </span><span class="typed a" style="font-size:${fitPx}px;--chars:${prompt.length}ch;animation-name:type;animation-duration:${typeDur}s;animation-timing-function:steps(${Math.max(prompt.length, 1)},end);animation-delay:${T0}s">${esc(prompt)}</span></div>`;
+  let html = `<div><span class="p">&gt; </span><span class="typed a" style="font-size:${fitPx}px;animation-name:type;animation-duration:${typeDur}s;animation-timing-function:steps(${Math.max(prompt.length, 1)},end);animation-delay:${T0}s">${esc(prompt)}</span></div>`;
   let t = T0 + typeDur + 0.35;
   (D.lines || []).forEach(l => {
     html += `<div class="line a dim" style="animation-delay:${t.toFixed(2)}s">${esc(l)}</div>`;
