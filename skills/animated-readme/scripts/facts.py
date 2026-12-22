@@ -7,6 +7,7 @@ import sys
 import time
 from pathlib import Path
 
+ME = 'python "%s"' % (Path(__file__).resolve().parent / 'readme.py')  # a command that works from any folder
 LIMIT = 3800  # characters of text output, about 1,000 tokens
 READ = 11000  # characters of the openings that --read adds, about 2,800 tokens
 SKIP = {'.git', '.hg', '.svn', 'node_modules', 'target', 'build', 'dist', 'out', 'vendor', '__pycache__',
@@ -377,13 +378,19 @@ class Facts:
                                           ('MPL-2.0', r'Mozilla Public'), ('BSD', r'Redistribution and use'))
                          if re.search(pat, text)), 'see file')
             self.first('license', kind, lic, 1)
+        readme = next((p for p in sorted(self.names) if p.lower() == 'readme.md'), None)
+        top = list(enumerate(read(self.root, readme).splitlines()[:40], 1)) if readme else []
         if not self.data['about']:
-            readme = next((p for p in sorted(self.names) if p.lower() == 'readme.md'), None)
-            if readme:
-                for n, line in enumerate(read(self.root, readme).splitlines()[:40], 1):
-                    if re.match(r'[A-Za-z*>]', line) and len(line.split()) >= 5:
-                        self.first('about', line.lstrip('> '), readme, n)
-                        break
+            for n, line in top:
+                if re.match(r'[A-Za-z*>]', line) and len(line.split()) >= 5:
+                    self.first('about', line.lstrip('> '), readme, n)
+                    break
+        if not self.data['name']:
+            title = next(((n, line[2:]) for n, line in top if line.startswith('# ')), None)
+            if title:   # "# [Relay](url): shift notes" names the project Relay
+                name = re.split(r': | - | \| ', re.sub(r'!?\[([^\]]*)\]\([^)]*\)|[`*]', r'\1', title[1]))[0].strip()
+                if 0 < len(name) <= 40:
+                    self.data['name'] = fact(name, readme, title[0])
         if not self.data['name']:
             self.data['name'] = fact(Path(self.root).resolve().name, '.', 1)
         sizes = {}
@@ -562,7 +569,7 @@ def text_of(d, show_all=False):
 
 def run(a):
     if not os.path.isdir(a.dir):
-        print('No folder at %s. Type: python readme.py facts PATH_TO_PROJECT' % a.dir, file=sys.stderr)
+        print('No folder at %s. Type: %s facts PATH_TO_PROJECT' % (a.dir, ME), file=sys.stderr)
         return 1
     scan = Facts(a.dir)
     d = scan.collect()

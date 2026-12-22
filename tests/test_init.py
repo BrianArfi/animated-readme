@@ -1,5 +1,7 @@
 # python-ok: public skill, runs on strangers' machines with no build step; plugin directories reject binaries
 import json
+import os
+import re
 
 import pytest
 
@@ -108,3 +110,69 @@ def test_never_overwrites_without_force(tmp_path, capsys):
     assert readme.main(['init', str(tmp_path), '--force']) == 0
     assert load(tmp_path)['scenes']
     assert readme.main(['init', str(tmp_path), '--style', 'nope']) == 1
+
+
+OLD = """<p align="center"><img src="logo.png" alt="Logo of the small cash desk"></p>
+
+# Kasir Kecil: for one shop
+
+A cash desk for one small shop, on an old laptop.
+
+## Requirements
+
+Python 3.9.
+
+## Pakai
+
+```bash
+# a comment, not a heading
+python kasir.py --toko "Warung"
+```
+
+### When the printer stops
+
+Pull the plug.
+
+## How it works
+
+It writes to `kasir.db`.
+
+## Lisensi
+
+MIT
+"""
+
+
+def test_the_old_readme_is_in_the_draft(tmp_path, capsys):
+    make(tmp_path, {'README.md': OLD, 'kasir.py': 'import argparse\nargparse.ArgumentParser().add_argument("--toko")\n'})
+    assert readme.main(['init', str(tmp_path)]) == 0
+    said = capsys.readouterr().out
+    assert 'its sections (4) are in the draft' in said
+    text = (tmp_path / 'README.draft.md').read_text(encoding='utf-8')
+    kept = [s for s in OLD.splitlines() if s.strip()]
+    lines = text.splitlines()
+    assert [s for s in kept if s not in lines] == []       # nothing the README says is lost
+    assert '# Kasir Kecil: for one shop' in lines and lines.count('## How it works') == 1
+    order = [lines.index(s) for s in ('## How it works', '![](docs/how-it-works.gif)', 'It writes to `kasir.db`.',
+                                      '## Install', '## Pakai', 'Pull the plug.', '## Requirements', '## Lisensi')]
+    assert order == sorted(order)
+    assert '## Quick start' not in lines and '## Licence' not in lines   # it has its own
+    cfg = load(tmp_path)
+    assert cfg['scenes'][0]['data']['eyebrow'] == 'Kasir Kecil'
+
+
+def test_a_readme_without_headings_stays_whole(tmp_path):
+    make(tmp_path, {'README.md': 'Just one paragraph with a few plain words.\n\nAnd a second one.\n', 'a.py': 'x = 1\n'})
+    assert readme.main(['init', str(tmp_path)]) == 0
+    text = (tmp_path / 'README.draft.md').read_text(encoding='utf-8')
+    assert 'Just one paragraph with a few plain words.\n\nAnd a second one.\n' in text
+
+
+def test_printed_commands_work_from_any_folder(tmp_path, capsys):
+    assert readme.main(['init', str(tmp_path / 'nope')]) == 1
+    assert readme.main(['facts', str(tmp_path / 'nope')]) == 1
+    assert readme.main(['lint', str(tmp_path / 'nope.md')]) == 1
+    said = capsys.readouterr().err
+    paths = re.findall(r'python "([^"]+)"', said)
+    assert len(paths) == 3 and all(os.path.isfile(p) for p in paths)
+    assert 'python readme.py' not in said

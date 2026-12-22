@@ -57,7 +57,7 @@ python /path/to/animated-readme/skills/animated-readme/scripts/readme.py init --
 python /path/to/animated-readme/skills/animated-readme/scripts/readme.py build
 ```
 
-`init` writes `readme-scenes.json` and `README.draft.md` with blanks marked for you. Fill them in, save the draft as `README.md`, then run `build`: it renders the pictures, writes their alt text into the README and lists what is still wrong.
+`init` writes `readme-scenes.json` and `README.draft.md` with blanks marked for you. The draft holds every section your README has now, word for word. Fill in the blanks, save the draft as `README.md`, then run `build`: it renders the pictures, writes their alt text into the README and lists what is still wrong.
 
 ## What you can show
 
@@ -78,11 +78,11 @@ python /path/to/animated-readme/skills/animated-readme/scripts/readme.py build
 | `social` | The 1280x640 link preview, a still | "Make the social preview picture." |
 | your own HTML | Anything else | "Record this page as a GIF." |
 
-There are 17 styles to pick from (see [the gallery page](skills/animated-readme/assets/style-gallery.html), open it from your clone). `--dark` also writes a dark version, and `--lang id` renders another language.
+There are 17 styles to pick from (see [the gallery page](skills/animated-readme/assets/style-gallery.html), open it from your clone). `--dark` also writes a dark version. `--lang id` renders the texts you add for another language under `"lang"` in the scene file.
 
 ## Measured
 
-This repo's three scenes of the time (hero, before and after, how it works; 396 frames).
+Three pictures (hero, before and after, how it works; 396 frames), rendered by both versions on a quiet computer:
 
 | | 0.1.0 | 1.0.0 |
 | :--- | :--- | :--- |
@@ -139,7 +139,7 @@ The scripts moved, Playwright and Pillow are gone, and Chrome or Edge is require
 
 ## Related skills
 
-- [deck-visuals](https://github.com/BrianArfi/deck-visuals): write about 100 short lines, get a slide deck that shows ideas as pictures
+- [deck-visuals](https://github.com/BrianArfi/deck-visuals): write a short text file (74 lines for nine slides), get a deck that shows ideas as pictures
 - [ai-prototype-kit](https://github.com/BrianArfi/ai-prototype-kit): describe screens in plain text, get a clickable prototype or a page to share
 - [artifact-comments](https://github.com/BrianArfi/artifact-comments): pin comments to the exact spot on any HTML page
 - [gdoc-surgical](https://github.com/BrianArfi/gdoc-surgical): edit a live Google Doc without wiping other people's edits

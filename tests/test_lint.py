@@ -92,3 +92,22 @@ def test_errors_exit_1_and_list_is_capped(tmp_path, capsys):
     out = capsys.readouterr().out
     assert 'and 10 more, --all to see them' in out and out.endswith('30 errors, 0 hints\n')
     assert readme.main(['lint', str(tmp_path / 'none.md')]) == 1
+
+
+def test_install_command_in_an_indented_block(tmp_path):
+    page = '# Tool\n\n![A tool sorts forty files into four folders](a.png)\n\nIt sorts your files for you.\n\n## Install\n\n%s\n'
+    (tmp_path / 'a.png').write_bytes(b'x')
+    for block in ('    git clone https://example.com/tool', '\tpip install tool', '```bash\nnpm install tool\n```'):
+        (tmp_path / 'README.md').write_text(page % block, encoding='utf-8')
+        assert not [p for p in lint.check(tmp_path / 'README.md') if p['code'] == 'install-missing'], block
+
+
+def test_a_project_with_nothing_to_install_is_not_an_error(tmp_path):
+    page = '# Tool\n\n![A tool sorts forty files into four folders](a.png)\n\nIt sorts your files for you.\n\n%s\n'
+    (tmp_path / 'a.png').write_bytes(b'x')
+    (tmp_path / 'README.md').write_text(page % '```bash\npython tidy.py ~/Downloads\n```', encoding='utf-8')
+    found = [p for p in lint.check(tmp_path / 'README.md') if p['code'] == 'install-missing']
+    assert [p['level'] for p in found] == ['hint']
+    (tmp_path / 'README.md').write_text(page % 'Read on.', encoding='utf-8')
+    found = [p for p in lint.check(tmp_path / 'README.md') if p['code'] == 'install-missing']
+    assert [p['level'] for p in found] == ['error'] and 'installs or starts' in found[0]['fix']

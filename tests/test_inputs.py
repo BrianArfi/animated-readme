@@ -100,3 +100,40 @@ def test_tour_each_sets_the_pace():
     shots = [{'image': 'a.png', 'caption': 'one'}, {'image': 'b.png', 'caption': 'two'}]
     assert not T.check_tour({'shots': shots, 'each': 1.5})
     assert 'each' in T.check_tour({'shots': shots, 'each': 0.2})[0]
+
+
+def test_every_field_a_template_reads_is_listed():
+    """A field that is missing from the list would get a false "is not shown" warning."""
+    import re
+    made_here = {'diagram': {'cols', 'rows'}}
+    for name, spec in S.TEMPLATES.items():
+        page = (S.TEMPLATE_DIR / (name + '.html')).read_text(encoding='utf-8')
+        used = {k for k in re.findall(r'\bD\.([A-Za-z_]\w*)', page) if not k.startswith('_')}
+        listed = {*spec['keys'].split(), 'title', 'theme'}
+        assert used - listed - made_here.get(name, set()) == set(), name
+
+
+def test_unknown_field_is_said_with_the_right_name():
+    scene = {'name': 'n', 'template': 'numbers', 'data': {'title': 'A', 'numbers': [], 'sources': 'x', 'zzz': 1}}
+    first, second = S.unknown_keys(scene)
+    assert '"sources" is not a field of numbers' in first and 'Did you mean "source"?' in first
+    assert 'Fields: numbers source' in second
+    assert S.unknown_keys({'name': 'own', 'html': 'a.html', 'data': {'x': 1}}) == []
+
+
+def test_missing_language_shows_what_to_add():
+    cfg = {'scenes': [{'name': 'hero', 'template': 'hero', 'data': {}}]}
+    with pytest.raises(ValueError) as e:
+        S.localize(cfg, 'id')
+    assert '"lang": {"id": {"hero": {"alt": "...", "data": {"title": "..."}}}}' in str(e.value)
+
+
+def test_long_terminal_lines_break_between_words():
+    text = 'claude "turn the meeting notes of last Tuesday into a short list of decisions, with one owner for each of them"'
+    parts = T._split(text, 60, 58)
+    assert ''.join(parts) == text and len(parts) == 2 and parts[0].endswith(' ')
+    assert all(sum(map(T.cell_width, p.rstrip(' '))) <= 60 for p in parts)
+    assert ''.join(T._split('x' * 150, 60, 58)) == 'x' * 150                # one long word: cut at the end of the row
+    rows = T._rows('  - ' + 'word ' * 30)
+    assert len(rows) == 2 and rows[1].startswith('  word') and not rows[0].endswith(' ')
+    assert T._rows('\x1b[31m' + 'a b ' * 40) == ['\x1b[31m' + 'a b ' * 40]     # colours: the screen itself cuts it

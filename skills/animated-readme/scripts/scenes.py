@@ -4,6 +4,7 @@
 A template is one HTML file in assets/templates/ plus one entry in TEMPLATES:
 
     'name': {'size': (width, height), 'seconds': 9, 'need': [('key', 'message')],
+             'keys': 'the other fields of "data" it reads',
              'seconds_from': fn(data) -> float,          # optional: length follows the data
              'prepare': fn(data, base_dir) -> data}      # optional: read files, inline them
 
@@ -11,6 +12,7 @@ A template is one HTML file in assets/templates/ plus one entry in TEMPLATES:
 The page contract is in references/engine.md.
 """
 import base64
+import difflib
 import hashlib
 import json
 import mimetypes
@@ -18,6 +20,7 @@ import re
 from pathlib import Path
 
 import template_inputs as T
+from facts import ME
 
 SKILL = Path(__file__).resolve().parent.parent
 TEMPLATE_DIR = SKILL / 'assets' / 'templates'
@@ -25,29 +28,32 @@ FONT_DIR = SKILL / 'assets' / 'fonts'
 SKINS = TEMPLATE_DIR / 'skins.css'
 
 TEMPLATES = {
-    'hero': {'size': (1600, 800), 'seconds': 9, 'need': [('title', 'hero needs a "title"')]},
+    'hero': {'size': (1600, 800), 'seconds': 9, 'need': [('title', 'hero needs a "title"')],
+             'keys': 'eyebrow subtitle app prompt lines result footnote'},
     'before-after': {'size': (1200, 680), 'seconds': 12,
+                     'keys': 'before after beforeLabel afterLabel app time prompt lines caption',
                      'need': [('before', 'before-after needs "before" cards and "after" outcomes'),
                               ('after', 'before-after needs "before" cards and "after" outcomes')]},
-    'how-it-works': {'size': (1200, 660), 'seconds': 12, 'need': [('steps', 'how-it-works needs "steps"')]},
+    'how-it-works': {'size': (1200, 660), 'seconds': 12, 'need': [('steps', 'how-it-works needs "steps"')],
+                     'keys': 'steps loop'},
 }
 
 
-def _spec(name, size, **more):
+def _spec(name, size, keys, **more):
     """A 1600 px template whose input check and schedule live in template_inputs.py."""
-    return {'size': size, 'seconds': 9, 'need': [], 'still_end': True, 'check': getattr(T, 'check_' + name),
+    return {'size': size, 'seconds': 9, 'need': [], 'keys': keys, 'still_end': True, 'check': getattr(T, 'check_' + name),
             'prepare': getattr(T, name), 'seconds_from': T.seconds, **more}
 
 
 TEMPLATES.update({
-    'terminal': _spec('terminal', (1600, 900)),
-    'numbers': _spec('numbers', (1600, 700)),
-    'bars': _spec('bars', (1600, 800)),
-    'compare': _spec('compare', (1600, 900)),
-    'diagram': _spec('diagram', (1600, 800)),
-    'code': _spec('code', (1600, 900)),
-    'tour': _spec('tour', (1600, 900)),
-    'social': _spec('social', (1280, 640), still_only=True, still_scale=1.0),
+    'terminal': _spec('terminal', (1600, 900), 'app lines cast speed prompt max_seconds'),
+    'numbers': _spec('numbers', (1600, 700), 'numbers source source_label separator'),
+    'bars': _spec('bars', (1600, 800), 'bars unit source source_label'),
+    'compare': _spec('compare', (1600, 900), 'columns rows highlight words source source_label'),
+    'diagram': _spec('diagram', (1600, 800), 'nodes edges path lanes'),
+    'code': _spec('code', (1600, 900), 'before after before_file after_file beforeLabel afterLabel lang file'),
+    'tour': _spec('tour', (1600, 900), 'shots each'),
+    'social': _spec('social', (1280, 640), 'line repo image prompt subtitle', still_only=True, still_scale=1.0),
 })
 SIZES = {k: (*v['size'], v['seconds']) for k, v in TEMPLATES.items()}
 
@@ -118,7 +124,7 @@ def bad_style(value):
     if value is None or value in NO_STYLE or value in STYLES:
         return None
     return (f'"style" must be one of {", ".join(sorted(STYLES))} (or "none"), got {value!r}. '
-            'Run readme.py render --list-styles to see them.')
+            f'See them: {ME} render --list-styles')
 
 
 def pick_style(cfg, scene):
@@ -144,7 +150,10 @@ def localize(cfg, lang):
     table = (cfg.get('lang') or {}).get(lang)
     if table is None:
         have = ', '.join(sorted(cfg.get('lang') or {})) or 'none'
-        raise ValueError(f'no "lang": {{"{lang}": ...}} in the config (languages there: {have})')
+        first = cfg['scenes'][0]
+        example = {'lang': {lang: {first['name']: {'alt': '...', 'data': {'title': '...'}}}}}
+        raise ValueError(f'no words for "{lang}" in the scene file (languages there: {have}). Next to "scenes", add '
+                         f'{json.dumps(example)[1:-1]} with only the texts that change')
     scenes = []
     for s in cfg['scenes']:
         s = dict(s)
@@ -159,6 +168,21 @@ def localize(cfg, lang):
                 s[key] = (p.parent / lang / p.name).as_posix()
         scenes.append(s)
     return {**cfg, 'scenes': scenes}
+
+
+def unknown_keys(scene):
+    """One warning per field of "data" that the template does not read: a typo would vanish without a word."""
+    spec = TEMPLATES.get(scene.get('template'))
+    if not spec:
+        return []
+    known = [*spec['keys'].split(), 'title', 'theme']
+    out = []
+    for key in scene.get('data') or {}:
+        if key not in known:
+            near = difflib.get_close_matches(str(key), known, 1, 0.5)
+            out.append(f'"{key}" is not a field of {scene["template"]} and is not shown. '
+                       + (f'Did you mean "{near[0]}"?' if near else 'Fields: ' + ' '.join(known)))
+    return out
 
 
 def problems(cfg):

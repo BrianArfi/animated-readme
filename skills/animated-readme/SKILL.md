@@ -15,16 +15,16 @@ Two files hold everything: `readme-scenes.json` (the copy of the pictures) and `
 
 **New README.** Work in the project root itself, not in a copy:
 
-1. `python SKILL_DIR/scripts/readme.py facts --read` prints the facts and the openings of the files
-   that matter. Open more only when a claim needs it.
+1. `python SKILL_DIR/scripts/readme.py facts --read` prints the facts and how the main files start.
+   Open more only when a claim needs it.
 2. In one go, write `readme-scenes.json` (1 to 3 GIFs, below) and `README.md`: name, one line on the
    outcome, one or two plain sentences, `![](docs/hero.gif)`, the moments the reader knows, who it is
-   for and not for, how it works, install, quick start, licence. Keep working install and usage
-   sections. Leave the alt text empty, the next step writes it.
+   for and not for, how it works, install, quick start, licence. Keep every section that still holds.
+   Leave the alt text empty, the next step writes it.
    Styles: `clay` or `brutalist` (friendly), `terminal` or `blueprint` (developer tool), `typographic`
    or `glass` (serious). To let the user choose: `SKILL_DIR/assets/style-gallery.html`.
 3. `python SKILL_DIR/scripts/readme.py build` renders, fills in the alt text and checks everything.
-   Fix each line it lists by shortening or correcting the copy, and run it again.
+   Fix each line it lists, then run it again.
 4. Look at the sheet it names once, then show the user. Commit and push only after they approve.
 
 ## The scene file
@@ -53,21 +53,22 @@ Paths are relative to this file. `alt` needs 40 characters or more: say what hap
 | `social` | 1280x640 PNG: `still`, no `gif` | `title` `line` `repo` `image` or `prompt` |
 
 `**word**` in a title marks it. `source_label` renames the word "Source". Add `still` for a PNG.
-`theme` (paper, field, ink, signal, warn) overrides style colours, for a brand.
+`theme` (paper, field, ink, signal, warn) sets brand colours. For `--lang id`, add next to `"scenes"`
+only the texts that change: `"lang": {"id": {"start": {"alt": "...", "data": {"title": "..."}}}}`.
 
 ## Other jobs
 
 | Job | Command (after `python SKILL_DIR/scripts/`) |
 |---|---|
 | Check a README | `readme.py lint README.md` |
-| Files with blanks to fill | `readme.py init` (never overwrites) |
+| Files with blanks to fill | `readme.py init` |
 | One scene, or all again | `readme.py render --only NAME`, `--force` |
 | Dark version, other language | `readme.py build --dark`, `--lang id` |
 | Smaller GIF, ffmpeg GIF | `readme.py build --budget 2`, `--encoder ffmpeg` |
 | Style keys | `readme.py render --list-styles` |
 | Your own HTML page | `record_html.py page.html out.gif --w 900 --h 500 --dur 5` |
 
-GIF and PNG need only Chrome or Edge, `webp` and `mp4` also ffmpeg. Exit code 1: something to fix.
+Needs Chrome or Edge; `webp` and `mp4` also ffmpeg. Exit code 1: something to fix.
 
 ## Rules
 

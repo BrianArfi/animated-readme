@@ -39,16 +39,32 @@ def cell_width(ch):
 
 
 def _split(text, first, rest):
-    """text cut into rows of at most `first`, then `rest` columns."""
+    """text cut into rows of at most `first`, then `rest` columns, between words where it can."""
     parts, used, room = [''], 0, first
     for ch in text:
         w = cell_width(ch)
         if used + w > room:
-            parts.append('')
-            used, room = 0, rest
+            if ch == ' ':                       # not seen at the end of a row, odd at the start of one
+                parts[-1] += ch
+                continue
+            row = parts[-1]
+            cut = row.rfind(' ') + 1
+            tail = row[cut:] if cut > len(row) // 2 else ''  # a very long word is cut where the row ends
+            parts[-1] = row[:len(row) - len(tail)]
+            parts.append(tail)
+            used, room = sum(map(cell_width, tail)), rest
         parts[-1] += ch
         used += w
     return parts
+
+
+def _rows(line):
+    """One line of plain output as the rows the picture has room for, set in like the first one."""
+    if '\x1b' in line or '\r' in line or sum(map(cell_width, line)) <= COLS:
+        return [line]
+    pad = line[:len(line) - len(line.lstrip(' '))][:COLS // 2]
+    first, *more = _split(line, COLS, COLS - len(pad))
+    return [first.rstrip(' '), *(pad + part.rstrip(' ') for part in more)]
 
 
 def _segments(text, color, bold):
@@ -273,7 +289,7 @@ def terminal(d, base):
                 typed_before, output = True, False
             else:
                 for line in str(item['out']).rstrip('\n').split('\n'):
-                    screen.feed(line + '\n')
+                    screen.feed('\n'.join(_rows(line)) + '\n')
                     ops += screen.ops(round(t, 3))
                     t += 0.14
                 output = True

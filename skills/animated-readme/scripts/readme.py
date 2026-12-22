@@ -286,6 +286,7 @@ def make(a):
         shutil.rmtree(work, ignore_errors=True)
 
     failed, report = 0, []
+    odd = {s['name']: S.unknown_keys(s) for s in cfg['scenes']}
     for job in jobs:
         got = results.get(job['id'])
         if isinstance(got, Exception):
@@ -299,7 +300,7 @@ def make(a):
         entry = got or cache['jobs'][job['id']]
         report.append({'name': job['name'], 'files': sorted(entry['files']), 'skipped': not got,
                        'line': entry['line'], 'seconds': entry['seconds'] if got else 0,
-                       'warnings': entry['warnings']})
+                       'warnings': ([] if job['dark'] else odd[job['scene']]) + entry['warnings']})
     write_cache(base, cache)
 
     sheet = folder / (f'sheet.{a.lang}.png' if a.lang else 'sheet.png')
@@ -344,7 +345,11 @@ def render(a):
         return 0
     if a.check:
         cfg, _ = load(a.path or a.config)
-        print(f'OK: {len(localized(cfg, a.lang)["scenes"])} scene(s) ready to render.')
+        ready = localized(cfg, a.lang)['scenes']
+        print(f'OK: {len(ready)} scene(s) ready to render.')
+        for s in ready:
+            for w in S.unknown_keys(s):
+                print(f'  ! {s["name"]}: {w}')
         return 0
     made = make(a)
     if a.json:
