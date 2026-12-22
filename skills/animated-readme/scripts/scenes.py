@@ -250,10 +250,21 @@ def fill(template, data, dur, style=None, dark=False, lang=None):
     return html.replace('/*DATA*/null', js, 1)
 
 
+def plain(value):
+    """The same data without the stars of `**word**`: only the title of a scene can show a marked word."""
+    if isinstance(value, dict):
+        return {k: plain(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [plain(v) for v in value]
+    return re.sub(r'\*\*(\S(?:.*?\S)?)\*\*', r'\1', value) if isinstance(value, str) else value
+
+
 def scene_data(cfg, scene, base, dark=False):
     """The data one template gets: the scene's "data", the project theme, prepared inputs."""
     spec = TEMPLATES[scene['template']]
     data = dict(scene.get('data') or {})
+    if scene['template'] not in ('terminal', 'code'):       # there the stars are part of what is shown
+        data = {k: v if k == 'title' else plain(v) for k, v in data.items()}
     theme = data.get('theme') or cfg.get('theme') or {}
     if dark:
         # A light paper or ink would undo the dark palette; accents stay the project's own.

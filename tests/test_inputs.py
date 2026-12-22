@@ -61,6 +61,14 @@ def test_tour_and_social_checks(tmp_path):
     assert 'missing "gif"' in said('terminal', {'lines': [{'cmd': 'ls'}]}, seconds=4)
 
 
+def test_stars_show_only_where_they_mark_a_word(tmp_path):
+    data = {'title': 'a **b**', 'line': 'the **exact spot** on 2 ** 3', 'repo': 'x/y'}
+    got = S.scene_data({}, {'template': 'social', 'data': data}, tmp_path)
+    assert (got['title'], got['line']) == ('a **b**', 'the exact spot on 2 ** 3')
+    code = {'title': 't', 'before': 'f(**a, **b)', 'after': 'f(a)'}
+    assert S.scene_data({}, {'template': 'code', 'data': code}, tmp_path)['before'] == code['before']
+
+
 def test_diagram_that_cannot_be_read_is_refused():
     nodes = [{'id': i, 'label': i} for i in 'abc']
     said = lambda edges: ' '.join(T.check_diagram({'nodes': nodes, 'edges': edges}))
