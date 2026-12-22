@@ -89,5 +89,5 @@ def test_joined_emoji_and_overwrite():
 
 def test_tour_each_sets_the_pace():
     shots = [{'image': 'a.png', 'caption': 'one'}, {'image': 'b.png', 'caption': 'two'}]
-    assert not template_inputs.check_tour({'shots': shots, 'each': 1.5})
-    assert 'each' in template_inputs.check_tour({'shots': shots, 'each': 0.2})[0]
+    assert not T.check_tour({'shots': shots, 'each': 1.5})
+    assert 'each' in T.check_tour({'shots': shots, 'each': 0.2})[0]
