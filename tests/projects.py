@@ -32,7 +32,8 @@ PYTHON = {
     'pantry/cli.py': 'import argparse\np = argparse.ArgumentParser()\nsub = p.add_subparsers()\n'
                      "a = sub.add_parser('plan')\na.add_argument('-d', '--days', type=int)\n"
                      "import click\n"
-                     "@click.command()\n@click.option('--verbose', is_flag=True)\n"
+                     "@click.command()\n"
+                     "@click.option('--verbose', is_flag=True)\n"
                      'def shop_list():\n    pass\n',
 }
 
