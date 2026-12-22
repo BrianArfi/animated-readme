@@ -2,6 +2,8 @@
 """Alt text of a scene, made from the words on the picture in the order they appear. Nothing is guessed."""
 import re
 
+from template_inputs import line_text
+
 LIMIT = 420
 WORDS = {
     'en': {'headline': 'The headline "{}".', 'types': 'A terminal types "{}".', 'prints': 'It prints: {}.',
@@ -22,11 +24,6 @@ WORDS = {
 def clean(value):
     text = re.sub(r'\x1b\[[0-9;?]*[@-~]|\*\*|`', '', str('' if value is None else value)).replace('"', "'")
     return ' '.join(text.split()).rstrip('.')
-
-
-def line_text(item):
-    """A line given as text, or as {"cmd"}, {"out"} or {"text"} the way a terminal scene takes it."""
-    return next((item[k] for k in ('text', 'out', 'cmd') if item.get(k)), '') if isinstance(item, dict) else item
 
 
 def _rows(items, most=3):
@@ -125,6 +122,7 @@ MAKE = {'hero': _hero, 'before-after': _before_after, 'how-it-works': _steps, 't
 def describe(scene, lang=None):
     w = WORDS.get(str(lang or 'en').lower().split('-')[0], WORDS['en'])
     text = ' '.join(p for p in MAKE.get(scene.get('template'), _social)(scene.get('data') or {}, w) if p)
+    text = re.sub(r'([?!])\.(?=\s|$)', r'\1', text)
     if len(text) <= LIMIT:
         return text
     cut = text[:LIMIT - len(w['more']) - 3]

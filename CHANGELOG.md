@@ -15,8 +15,7 @@
 - `evals/evals.json` and `SECURITY.md`.
 - Fonts ship with the skill. A template render uses no network.
 - 17 styles for the scenes, chosen with a new `style` key in `readme-scenes.json`: math, typographic, cutpaper, sketchbook, riso, terminal, isometric, blueprint, brutalist (neo brutalism), whiteboard, liquid, holo, glass, clay, ascii, pixel, artdeco. Without `style` the original look is unchanged.
-- `assets/style-gallery.html`: one static page with a live sample of every style, to choose from by eye.
-- The skill now asks which style to use and shows the gallery before it fills the scenes.
+- `assets/style-gallery.html`: one static page with a live sample of every style, to choose from by eye. The skill suggests a style for each kind of project.
 
 ### Changed
 - Scripts moved to `skills/animated-readme/scripts/`. Type `python SKILL_DIR/scripts/readme.py render`. `render.py` and `record_html.py` still work from that folder.
@@ -29,6 +28,7 @@
 ### Fixed
 - `**word**` in a title now marks the word in every template, not only in `hero`.
 - A long typed prompt was reported as cut off, or shrunk until nobody could read it. It breaks between words now.
+- Plain words where a picture expects cards or steps, or more cards than fit, gave a picture with parts missing. Plain words are taken now, and the rest is refused with one line that says what to change.
 - Words in headlines stood too close together.
 - Cards in `how-it-works` were half empty.
 - The art deco style no longer gets false low contrast reports.

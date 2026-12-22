@@ -171,3 +171,54 @@ def test_hero_takes_lines_the_way_a_terminal_scene_does(tmp_path):
     keep = {'text': 'done', 'ok': True}
     scene = {'template': 'before-after', 'data': {'title': 'T', 'lines': [{'text': 'plain'}, keep]}}
     assert S.scene_data({}, scene, tmp_path)['lines'] == ['plain', keep]
+
+
+def ready(tmp_path, template, data, **more):
+    """The alt text of one scene file, read from disk the way a build does it."""
+    scene = {'name': 'a', 'template': template, 'gif': 'a.gif', 'data': data, **more}
+    (tmp_path / 'readme-scenes.json').write_text(json.dumps({'scenes': [scene]}), encoding='utf-8')
+    return readme.localized(readme.load(tmp_path)[0], None)['scenes'][0]
+
+
+@pytest.mark.parametrize('template, data, field, want', [
+    ('how-it-works', {'steps': ['one', {'title': 'two', 'items': 'a\nb'}]}, 'steps', [{'title': 'one'}, {'title': 'two', 'items': ['a', 'b']}]),
+    ('hero', {'result': 'done'}, 'result', {'title': 'done'}),
+    ('hero', {'result': ['one', 'two']}, 'result', {'items': ['one', 'two']}),
+    ('hero', {'lines': 'one\ntwo'}, 'lines', ['one', 'two']),
+    ('before-after', {'before': ['one', {'tag': 'x', 'text': 'two'}], 'after': 'b'}, 'before', [{'text': 'one'}, {'tag': 'x', 'text': 'two'}]),
+    ('before-after', {'before': 'a', 'after': [{'text': 'one'}, 'two']}, 'after', ['one', 'two']),
+])
+def test_plain_text_stands_for_a_list_a_card_or_a_step(tmp_path, template, data, field, want):
+    scene = ready(tmp_path, template, {'title': 'T', **data})
+    assert scene['data'][field] == want and scene['alt']
+
+
+@pytest.mark.parametrize('template, data, more, told', [
+    ('how-it-works', {'steps': list('abcde')}, {}, '"steps" has 5 steps and the picture shows 4'),
+    ('how-it-works', {'steps': [{'name': 'a'}]}, {}, 'each step needs "title"'),
+    ('before-after', {'before': list('abcdefg'), 'after': ['x']}, {}, '"before" has 7 cards and the picture shows 6'),
+    ('before-after', {'before': [{'tag': 'a'}], 'after': ['x']}, {}, 'each "before" card needs "text"'),
+    ('before-after', {'before': ['a'], 'after': {'title': 'x'}}, {}, '"after" must be a list'),
+    ('hero', {'lines': {'a': 1}}, {}, '"lines" must be a list'),
+    ('hero', {'result': {'items': 3}}, {}, '"result" is {"title": ..., "items": [...]}'),
+    ('hero', {}, {'alt': ['x']}, '"alt" must be a text'),
+    ('hero', {}, {'data': ['T']}, '"data" must be an object'),
+])
+def test_a_shape_the_picture_cannot_show_is_refused(tmp_path, template, data, more, told):
+    with pytest.raises(readme.Problem) as e:
+        ready(tmp_path, template, **{'data': {'title': 'T', **data}, **more})
+    assert told in str(e.value)
+
+
+def test_shapes_of_another_language_are_read_too(tmp_path):
+    cfg = {'scenes': [{'name': 'a', 'template': 'how-it-works', 'gif': 'a.gif', 'data': {'title': 'T', 'steps': ['one']}}],
+           'lang': {'id': {'a': {'data': {'steps': ['satu', 'dua']}}}, 'de': {'a': {'steps': ['eins']}}}}
+    (tmp_path / 'readme-scenes.json').write_text(json.dumps(cfg), encoding='utf-8')
+    got = readme.load(tmp_path)[0]
+    assert readme.localized(got, 'id')['scenes'][0]['data']['steps'] == [{'title': 'satu'}, {'title': 'dua'}]
+    assert readme.localized(got, 'de')['scenes'][0]['data']['steps'] == [{'title': 'eins'}]
+
+
+def test_a_question_in_the_alt_text_keeps_its_mark():
+    data = {'title': 'Who wrote it?', 'before': [{'text': 'Is it ok?'}], 'after': ['Yes!']}
+    assert describe({'template': 'before-after', 'data': data}) == '"Who wrote it?". Before: Is it ok? After: Yes!'

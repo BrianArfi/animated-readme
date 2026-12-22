@@ -24,6 +24,63 @@ def number(value, what):
         raise ValueError(f'{what} must be a number, got {value!r}')
 
 
+# ------------------------------------------------------------------ hero, before-after, how-it-works
+
+def line_text(item):
+    """A line given as text, or as {"cmd"}, {"out"} or {"text"} the way a terminal scene takes it."""
+    return next((item[k] for k in ('text', 'out', 'cmd') if item.get(k)), '') if isinstance(item, dict) else item
+
+
+def _list(value):
+    return value.strip('\n').split('\n') if isinstance(value, str) else value
+
+
+def _each(value, change):
+    value = _list(value)
+    return [change(x) for x in value] if isinstance(value, list) else value
+
+
+def _named(key, item):
+    """{"title": ..., "items": [...]}, also when it was given as plain text."""
+    item = {key: item} if isinstance(item, (str, int, float)) else item
+    return {**item, 'items': _list(item['items'])} if isinstance(item, dict) and 'items' in item else item
+
+
+SHAPE = {
+    'hero': {'lines': _list, 'result': lambda v: _named('title', {'items': v} if isinstance(v, list) else v)},
+    'before-after': {'before': lambda v: _each(v, lambda x: _named('text', x)), 'after': lambda v: _each(v, line_text), 'lines': _list},
+    'how-it-works': {'steps': lambda v: _each(v, lambda x: _named('title', x))},
+}
+SHOWN = {'before': (6, 'cards'), 'after': (5, 'results'), 'steps': (4, 'steps')}
+
+
+def shaped(template, data):
+    """The data the way the picture reads it: a text also stands for a list of lines, a card or a step."""
+    if not isinstance(data, dict):
+        return data
+    return {k: SHAPE.get(template, {}).get(k, lambda v: v)(v) for k, v in data.items()}
+
+
+def check_shape(template, d):
+    out = []
+    for key in SHAPE.get(template, {}):
+        value, (most, what) = d.get(key), SHOWN.get(key, (0, ''))
+        if value is None:
+            continue
+        if key == 'result':
+            if not isinstance(value, dict) or not isinstance(value.get('items', []), list):
+                out.append('"result" is {"title": ..., "items": [...]}')
+        elif not isinstance(value, list):
+            out.append(f'"{key}" must be a list')
+        elif key in ('before', 'steps') and not all(
+                isinstance(x, dict) and x.get('text' if key == 'before' else 'title') and isinstance(x.get('items', []), list) for x in value):
+            out.append('each "before" card needs "text" (and a "tag" if you like)' if key == 'before'
+                       else 'each step needs "title" (and "items": [...] if you like)')
+        elif most and len(value) > most:
+            out.append(f'"{key}" has {len(value)} {what} and the picture shows {most}. Merge or cut some.')
+    return out
+
+
 # ------------------------------------------------------------------ terminal
 
 COLS, CPS = 82, 28.0

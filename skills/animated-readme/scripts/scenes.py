@@ -20,7 +20,6 @@ import re
 from pathlib import Path
 
 import template_inputs as T
-from describe import line_text
 from facts import ME
 
 SKILL = Path(__file__).resolve().parent.parent
@@ -144,6 +143,22 @@ def merge(base, over):
     return over
 
 
+def shaped(cfg):
+    """The config with the data of every scene, in every language, in the form its template reads."""
+    if not isinstance(cfg, dict) or not isinstance(cfg.get('scenes'), list) or not all(isinstance(s, dict) for s in cfg['scenes']):
+        return cfg                       # problems() says what is wrong
+    kind = {s.get('name'): s.get('template') for s in cfg['scenes']}
+    out = {**cfg, 'scenes': [{**s, 'data': T.shaped(s.get('template'), s['data'])} if 'data' in s else s for s in cfg['scenes']]}
+    if isinstance(cfg.get('lang'), dict):
+        def words(name, over):
+            if not isinstance(over, dict):
+                return over
+            return {**over, 'data': T.shaped(kind.get(name), over['data'])} if 'data' in over else T.shaped(kind.get(name), over)
+        out['lang'] = {lang: {n: words(n, over) for n, over in table.items()} if isinstance(table, dict) else table
+                       for lang, table in cfg['lang'].items()}
+    return out
+
+
 def localize(cfg, lang):
     """The config with the data of one language applied and outputs moved to <dir>/<lang>/."""
     if not lang:
@@ -220,11 +235,15 @@ def problems(cfg):
         for key in (*FORMATS, 'still'):
             if s.get(key) and str(s[key]).lower().endswith('.svg'):
                 out.append(f'{where}: "{key}" cannot be an svg file')
-        alt = (s.get('alt') or '').strip()
+        alt, d = s.get('alt') or '', s.get('data') or {}
+        if not isinstance(alt, str) or not isinstance(d, dict):
+            out.append(f'{where}: ' + ('"alt" must be a text' if not isinstance(alt, str) else
+                                       '"data" must be an object, like {"title": "..."}'))
+            continue
+        alt = alt.strip()
         if s.get('html') and t not in TEMPLATES and len(alt) < 40:
             out.append(f'{where}: "alt" is missing or too short. Describe what your page shows, '
                        'in order, for someone who cannot see it.')
-        d = s.get('data') or {}
         for key, message in TEMPLATES.get(t, {}).get('need', []):
             if not d.get(key):
                 if f'{where}: {message}' not in out:
@@ -233,6 +252,7 @@ def problems(cfg):
             v = s.get(key)
             if v is not None and (not isinstance(v, (int, float)) or v <= 0):
                 out.append(f'{where}: "{key}" must be a number above 0')
+        out += [f'{where}: {message}' for message in T.check_shape(t, d)]
         check = TEMPLATES.get(t, {}).get('check')
         if check:
             out += [f'{where}: {message}' for message in check(d)]
@@ -291,7 +311,7 @@ def scene_data(cfg, scene, base, dark=False):
         data = {k: v if k == 'title' else plain(v) for k, v in data.items()}
         if isinstance(data.get('lines'), list):              # {"out": "a\nb"}, the way a terminal scene takes them
             data['lines'] = [row for x in data['lines'] for row in
-                             ([x] if isinstance(x, dict) and x.get('ok') else str(line_text(x)).split('\n'))]
+                             ([x] if isinstance(x, dict) and x.get('ok') else str(T.line_text(x)).split('\n'))]
     theme = data.get('theme') or cfg.get('theme') or {}
     if dark:
         # A light paper or ink would undo the dark palette; accents stay the project's own.

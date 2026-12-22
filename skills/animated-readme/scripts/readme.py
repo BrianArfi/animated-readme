@@ -52,6 +52,7 @@ def load(path):
         cfg = json.loads(path.read_text(encoding='utf-8-sig'))
     except json.JSONDecodeError as exc:
         raise Problem(f'{path.name} line {exc.lineno}: {exc.msg}. Fix the JSON and run again.')
+    cfg = S.shaped(cfg)
     issues = S.problems(cfg)
     if issues:
         raise Problem('Fix these first:\n' + '\n'.join('  - ' + p for p in issues))
