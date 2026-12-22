@@ -91,7 +91,7 @@
    "alt": "A tour of six kinds of scenes: a terminal session, a bar chart of 53 seconds against 8.5, a comparison table of two versions, a diagram from project to README, a retry function that shrinks from seven lines to three, and two numbers.",
    "data": {
     "title": "What you can show",
-    "each": 1.7,
+    "each": 1.35,
     "shots": [
      {
       "image": "shots/terminal.png",
