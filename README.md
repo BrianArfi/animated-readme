@@ -105,7 +105,7 @@ One project on one busy computer, so your numbers will differ. [Repeat the runs]
 
 ## How it works
 
-![](docs/how-it-works.gif)
+![Animated diagram of four steps, left to right. 1, read the project: README.md, docs and code, who it is for, what is true today. 2, write the copy: problem first in plain words, a before and an after, every claim from the repo. 3, fill the scenes: readme-scenes.json, 11 kinds of scenes, 17 styles. 4, highlighted, build: readme.py build, GIFs and still pictures, the alt text written, links and sizes checked. A loop line: copy changed? Edit readme-scenes.json and build again, and the GIFs follow.](docs/how-it-works.gif)
 
 1. **Read.** `readme.py facts --read` lists what the project can prove and shows the opening of the files that matter.
 2. **Write.** Two files: the copy of the pictures and the README. The problem first, in plain words. A claim with no source in the project is cut or flagged.
