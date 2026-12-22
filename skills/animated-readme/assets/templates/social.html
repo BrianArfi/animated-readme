@@ -38,7 +38,7 @@ const D = /*DATA*/null;
 const picture = D.image ? Object.assign(new Image(), { src: D.image, alt: '' }) : null;
 if (picture) $('art').appendChild(picture);
 page(() => {
-  $('head').textContent = D.title;
+  $('head').innerHTML = rich(D.title);
   $('line').textContent = D.line || D.subtitle || '';
   $('repo').textContent = D.repo;
   fit($('head'), 44, true); fit($('line'), 24, true); fit($('repo'), 22);

@@ -605,6 +605,9 @@ def check_tour(d):
     if not isinstance(shots, list) or not 1 <= len(shots) <= 6:
         return ['tour needs "shots": 1 to 6 of {"image": ..., "click": [x%, y%], "caption": ...}']
     out = []
+    each = d.get('each', 2.6)
+    if not (isinstance(each, (int, float)) and 1 <= each <= 6):
+        out.append(f'tour "each" is the seconds per shot without a click, 1 to 6, got {each!r}')
     for i, s in enumerate(shots, 1):
         if not isinstance(s, dict) or not s.get('image') or not s.get('caption'):
             out.append(f'shot {i}: needs "image" and "caption"')
@@ -628,7 +631,7 @@ def tour(d, base):
         shots.append({**s, 'image': picture(base, s['image'], f'shot {i}'), 'at': round(t, 2),
                       'zoom': s.get('zoom', 1.6) if click else 1})
         end = t + (2.0 if click else 0.4)  # when the last thing of this shot has moved
-        t += 3.6 if click else 2.6
+        t += 3.6 if click else d.get('each', 2.6)
     return {**d, 'shots': shots, '_end': round(end, 2)}
 
 

@@ -1,6 +1,8 @@
 /* Helpers of the 1600 px templates (BASE_JS slot). `page` builds once, after the fonts are loaded. */
 const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// `**word**` marks a word of a title.
+const rich = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<mark>$1</mark>');
 const make = (parent, cls, html, tag) => {
   const e = document.createElement(tag || 'div');
   if (cls) e.className = cls;
@@ -23,7 +25,7 @@ function page(build, frame) {
     if (!built) {
       built = true;
       const h = $('title');
-      if (h) { h.textContent = D.title || ''; h.style.width = '100%'; fit(h, 32); }
+      if (h) { h.innerHTML = rich(D.title || ''); h.style.width = '100%'; fit(h, 32); }
       build();
       const c = $('cover');
       if (c) anim(c, [{ opacity: 0 }, { opacity: 1 }], 0.5, D._dur - 0.6, 'linear');

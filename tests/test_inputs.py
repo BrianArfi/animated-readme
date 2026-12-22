@@ -85,3 +85,9 @@ def test_joined_emoji_and_overwrite():
     assert screen.c == 5  # one emoji of two columns, then | é |
     screen.feed('\rx')
     assert [c[0] for c in screen.rows[0]][:2] == ['x', ' ']
+
+
+def test_tour_each_sets_the_pace():
+    shots = [{'image': 'a.png', 'caption': 'one'}, {'image': 'b.png', 'caption': 'two'}]
+    assert not template_inputs.check_tour({'shots': shots, 'each': 1.5})
+    assert 'each' in template_inputs.check_tour({'shots': shots, 'each': 0.2})[0]

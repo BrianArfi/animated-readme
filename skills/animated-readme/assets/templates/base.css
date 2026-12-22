@@ -14,3 +14,4 @@ header h1 { font: 900 52px/1.2 var(--head); letter-spacing: -.02em; word-spacing
 .card { --f: var(--c3); background: var(--surface); border: 3px solid var(--ink); border-radius: 16px;
         box-shadow: 6px 6px 0 var(--ink); }
 .cover { position: absolute; inset: 0; background: var(--paper); z-index: 9; opacity: 0; }
+h1 mark { background: var(--signal); color: var(--ink); padding: 0 8px; border-radius: 8px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }

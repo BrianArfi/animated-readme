@@ -1,0 +1,197 @@
+{
+ "theme": {
+  "paper": "#F1F3EE",
+  "field": "#0D453E",
+  "ink": "#072B27",
+  "signal": "#C8F751",
+  "warn": "#F2A65A"
+ },
+ "scenes": [
+  {
+   "name": "terminal",
+   "template": "terminal",
+   "still": "shots/terminal.png",
+   "alt": "A terminal renders the README scenes and prints one line per file it wrote.",
+   "data": {
+    "title": "Terminal sessions",
+    "app": "bash",
+    "lines": [
+     {
+      "cmd": "readme.py render"
+     },
+     {
+      "out": "hero.gif 0.6 MB, 108 frames, 8.9 s\nhow-it-works.gif 0.4 MB, 144 frames, 8.5 s\nsheet: docs/src/readme-sheet.png (look once)\nsnippets: docs/src/readme-snippets.md"
+     }
+    ]
+   }
+  },
+  {
+   "name": "bars",
+   "template": "bars",
+   "still": "shots/bars.png",
+   "alt": "Two bars: 53 seconds with version 0.1.0 and 8.5 seconds with 1.0.0.",
+   "data": {
+    "title": "Three README scenes: render time",
+    "unit": " s",
+    "bars": [
+     {
+      "label": "0.1.0",
+      "value": 53
+     },
+     {
+      "label": "1.0.0",
+      "value": 8.5,
+      "highlight": true
+     }
+    ],
+    "source": "396 frames, this repo's own scenes"
+   }
+  },
+  {
+   "name": "compare",
+   "template": "compare",
+   "still": "shots/compare.png",
+   "alt": "A table: version 1.0.0 needs only Chrome or Edge, 0.1.0 needed three tools.",
+   "data": {
+    "title": "What changed in **1.0.0**",
+    "columns": [
+     "0.1.0",
+     "1.0.0"
+    ],
+    "highlight": "1.0.0",
+    "rows": [
+     {
+      "label": "Needs Playwright",
+      "cells": [
+       "yes",
+       "no"
+      ]
+     },
+     {
+      "label": "Needs Pillow and ffmpeg",
+      "cells": [
+       "yes",
+       "no"
+      ]
+     },
+     {
+      "label": "Needs Chrome or Edge",
+      "cells": [
+       "its own Chromium",
+       "installed one"
+      ]
+     },
+     {
+      "label": "All three scenes",
+      "cells": [
+       "53 s",
+       "8.5 s"
+      ]
+     },
+     {
+      "label": "GIF sizes, MB",
+      "cells": [
+       "0.83, 1.04, 0.71",
+       "0.6, 0.7, 0.5"
+      ]
+     }
+    ],
+    "source": "measured on this repo's three scenes"
+   }
+  },
+  {
+   "name": "diagram",
+   "template": "diagram",
+   "still": "shots/diagram.png",
+   "alt": "Boxes and arrows from the project through the scene file and render to the README.",
+   "data": {
+    "title": "Diagrams with a moving dot",
+    "nodes": [
+     {
+      "id": "repo",
+      "label": "Your project"
+     },
+     {
+      "id": "json",
+      "label": "Scene file",
+      "note": "your copy"
+     },
+     {
+      "id": "render",
+      "label": "Render",
+      "note": "in Chrome"
+     },
+     {
+      "id": "gif",
+      "label": "GIFs"
+     },
+     {
+      "id": "md",
+      "label": "README",
+      "note": "with alt text"
+     }
+    ],
+    "edges": [
+     [
+      "repo",
+      "json"
+     ],
+     [
+      "json",
+      "render"
+     ],
+     [
+      "render",
+      "gif"
+     ],
+     [
+      "gif",
+      "md"
+     ]
+    ],
+    "path": [
+     "repo",
+     "json",
+     "render",
+     "gif",
+     "md"
+    ]
+   }
+  },
+  {
+   "name": "code",
+   "template": "code",
+   "still": "shots/code.png",
+   "alt": "A made-up retry loop of seven lines becomes a function of three lines with one decorator.",
+   "data": {
+    "title": "Code, before and after",
+    "file": "fetch.py",
+    "lang": "python",
+    "before": "def fetch(url):\n    for attempt in range(5):\n        try:\n            return get(url, timeout=10)\n        except NetworkError:\n            sleep(2 ** attempt)\n    raise GiveUp(url)",
+    "after": "@retry(times=5, backoff=2)  # waits 1, 2, 4, 8 s\ndef fetch(url):\n    return get(url, timeout=10)"
+   }
+  },
+  {
+   "name": "numbers",
+   "template": "numbers",
+   "still": "shots/numbers.png",
+   "alt": "8.5 seconds to render all three scenes, 0.2 seconds when nothing changed.",
+   "data": {
+    "title": "Numbers that count up",
+    "numbers": [
+     {
+      "value": 8.5,
+      "suffix": " s",
+      "label": "to render three scenes"
+     },
+     {
+      "value": 0.2,
+      "suffix": " s",
+      "label": "when nothing changed"
+     }
+    ],
+    "source": "396 frames, this repo's own scenes"
+   }
+  }
+ ]
+}

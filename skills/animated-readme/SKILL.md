@@ -44,7 +44,7 @@ Paths are relative to this file. `alt` needs 40 characters or more: say what hap
 | `before-after` | up to 6 problems, then up to 5 results | `title` `before[{tag,text}]` `after[]` `prompt` `lines[]` `caption` |
 | `how-it-works` | 3 or 4 steps, then a loop line | `title` `steps[{title,items[],highlight}]` `loop` |
 | `terminal` | a session, typed and scrolled | `title` `app` `lines[{cmd} or {out} or {pause}]`, or `cast` (asciinema v2), `speed` |
-| `tour` | screenshots: click ring, zoom, caption | `title` `shots[{image,click[x%,y%],zoom 1..3,caption}]` 1 to 6 |
+| `tour` | screenshots: click ring, zoom, caption | `title` `shots[{image,click[x%,y%],zoom 1..3,caption}]` 1 to 6, `each` (s) |
 | `numbers` | 2 to 4 numbers count up | `title` `numbers[{value,label,prefix,suffix}]` `source` |
 | `bars` | 2 to 8 bars from zero | `title` `bars[{label,value,highlight}]` `unit` `source` |
 | `compare` | yes, no, partly or text | `title` `columns[]` (2 to 4) `rows[{label,cells[]}]` (up to 7) `highlight` `source` |

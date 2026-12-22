@@ -1,0 +1,59 @@
+{
+ "scenes": [
+  {
+   "name": "before-after",
+   "template": "before-after",
+   "gif": "docs/before-after.gif",
+   "seconds": 12,
+   "alt": "Animated before and after. Before: six cards pile up. The first screen is install steps and nobody knows what the project does. Not one image shows it working. The tagline is jargon. The only screen recording is three versions old. Screen readers get demo.gif and nothing else. Re-recording means doing it all again by hand. A green wipe turns the label to After: a terminal runs \"Make an animated README for this repo.\" and five outcomes appear: it opens with the problem users have, three GIFs rendered from HTML, alt text on every GIF, copy that lives in readme-scenes.json and re-renders in one command, and the same input always giving the same GIF.",
+   "data": {
+    "title": "Your README today",
+    "time": "a visitor decides in 10 seconds",
+    "caption": "Illustration of a typical project README.",
+    "before": [
+     {
+      "tag": "wall of text",
+      "text": "The first screen is install steps. Nobody knows what it does yet."
+     },
+     {
+      "tag": "no picture",
+      "text": "Not one image shows the thing actually working."
+     },
+     {
+      "tag": "jargon",
+      "text": "\"A composable, extensible framework for...\" Meaning what?"
+     },
+     {
+      "tag": "stale",
+      "text": "The one screen recording is three versions old."
+     },
+     {
+      "tag": "no alt text",
+      "text": "Screen readers get \"demo.gif\" and nothing else."
+     },
+     {
+      "tag": "by hand",
+      "text": "Re-recording the demo means doing it all again, by hand."
+     }
+    ],
+    "prompt": "Make an animated README for this repo.",
+    "lines": [
+     "reading the project",
+     "writing copy in plain language",
+     "rendering hero, before-after, how-it-works",
+     {
+      "text": "Draft ready. Review it, or tell me what to change.",
+      "ok": true
+     }
+    ],
+    "after": [
+     "Opens with the problem your users actually have.",
+     "Three GIFs show it working, rendered from HTML.",
+     "Every GIF has alt text that says what happens.",
+     "Copy lives in `readme-scenes.json`. Re-render in one command.",
+     "Same input, same GIF. No screen recording."
+    ]
+   }
+  }
+ ]
+}
