@@ -4,7 +4,8 @@
 
 ### Added
 - `readme.py build`: one step that renders what changed, writes the alt text into `README.md` and checks it.
-- `readme.py facts`, `init` and `lint`. `facts --read` adds the openings of the files a README writer needs, so one call is enough.
+- Alt text is made from the words on the picture when a scene has no `alt`, in English or Indonesian.
+- `readme.py facts`, `init` and `lint`. `facts --read` adds the openings of the files a README writer needs, so one call is enough. The draft that `init` writes keeps every section your README has now.
 - Eight templates: `terminal`, `tour`, `bars`, `compare`, `diagram`, `code`, `numbers` and `social` (a still for the social preview). A scene may have only a `still`.
 - `readme.py render` and `readme.py snippets`. Unchanged scenes are skipped, one contact sheet is written.
 - A GIF encoder that needs no ffmpeg, size budget, dark versions (`--dark`), other languages (`--lang`), `webp` and `mp4` outputs (ffmpeg).
@@ -27,7 +28,7 @@
 
 ### Fixed
 - `**word**` in a title now marks the word in every template, not only in `hero`.
-- A long typed prompt was reported as cut off.
+- A long typed prompt was reported as cut off, or shrunk until nobody could read it. It breaks between words now.
 - Words in headlines stood too close together.
 - Cards in `how-it-works` were half empty.
 - The art deco style no longer gets false low contrast reports.

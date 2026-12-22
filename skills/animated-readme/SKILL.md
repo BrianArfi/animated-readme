@@ -20,7 +20,7 @@ Two files hold everything: `readme-scenes.json` (the copy of the pictures) and `
 2. In one go, write `readme-scenes.json` (1 to 3 GIFs, below) and `README.md`: name, one line on the
    outcome, one or two plain sentences, `![](docs/hero.gif)`, the moments the reader knows, who it is
    for and not for, how it works, install, quick start, licence. Keep every section that still holds.
-   Leave the alt text empty, the next step writes it.
+   Leave the alt text empty, the next step makes it from the words on the picture.
    Styles: `clay` or `brutalist` (friendly), `terminal` or `blueprint` (developer tool), `typographic`
    or `glass` (serious). To let the user choose: `SKILL_DIR/assets/style-gallery.html`.
 3. `python SKILL_DIR/scripts/readme.py build` renders, fills in the alt text and checks everything.
@@ -32,11 +32,11 @@ Two files hold everything: `readme-scenes.json` (the copy of the pictures) and `
 ```json
 {"style": "clay", "scenes": [
  {"name": "start", "template": "terminal", "gif": "docs/start.gif",
-  "alt": "A terminal runs tidy sort. It moves 40 files into four folders and says done.",
   "data": {"title": "One command", "lines": [{"cmd": "tidy sort ~/Downloads"}, {"out": "40 files, 4 folders\ndone"}]}}]}
 ```
 
-Paths are relative to this file. `alt` needs 40 characters or more: say what happens.
+Paths are relative to this file. README not in English: give each scene its own `"alt"` too, or add
+`"language": "id"` for Indonesian.
 
 | template | shows | data |
 |---|---|---|
@@ -54,7 +54,7 @@ Paths are relative to this file. `alt` needs 40 characters or more: say what hap
 
 `**word**` in a title marks it. `source_label` renames the word "Source". Add `still` for a PNG.
 `theme` (paper, field, ink, signal, warn) sets brand colours. For `--lang id`, add next to `"scenes"`
-only the texts that change: `"lang": {"id": {"start": {"alt": "...", "data": {"title": "..."}}}}`.
+only the texts that change: `"lang": {"id": {"start": {"data": {"title": "..."}}}}`.
 
 ## Other jobs
 

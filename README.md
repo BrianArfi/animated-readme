@@ -127,6 +127,8 @@ Two renders give identical bytes. With the built-in encoder, the mean colour err
 
 **The copy changed. Now what?** Edit `readme-scenes.json` and build again. Unchanged scenes are skipped, and the alt text follows. Alt text you wrote by hand stays.
 
+**Who writes the alt text?** The build makes it from the words on each picture, in English or Indonesian (`"language": "id"`). Give a scene its own `"alt"` for other languages, or to say it better.
+
 **How big are the files?** The default limit is 4 MB per GIF; `--budget` changes it.
 
 **Can I use my brand colours?** Yes, with `theme` in the config.

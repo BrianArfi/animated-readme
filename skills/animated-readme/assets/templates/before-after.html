@@ -123,11 +123,28 @@ const D = /*DATA*/null;
   anim($('pf'), [{ opacity: 0 }, { opacity: 1 }], 0.2, W + 0.5, 'linear');
 
   // After: the prompt types, the work lines and the outcomes appear side by side.
+  // Mono glyphs are about 0.6em wide. A long prompt is set smaller, then broken between words.
+  const typedRows = (text, big, small, width, start, dur) => {
+    const size = n => Math.floor(width / (Math.max(n, 1) * 0.6));
+    const rows = [];
+    if (size(text.length) >= small) rows.push(text);
+    else for (const word of text.split(' ')) {
+      const row = rows[rows.length - 1];
+      if (row !== undefined && size((row + ' ' + word).length) >= small) rows[rows.length - 1] = row + ' ' + word;
+      else rows.push(word);
+    }
+    const px = Math.min(big, size(Math.max(...rows.map(r => r.length))));
+    let at = start;
+    return rows.map((row, i) => {
+      const took = dur * (rows.length > 1 ? row.length / text.length : 1);
+      const html = `<div><span class="p"${i ? ' style="visibility:hidden"' : ''}>&gt; </span><span class="typed a" style="font-size:${px}px;animation-name:type;animation-duration:${took}s;animation-timing-function:steps(${Math.max(row.length, 1)},end);animation-delay:${at}s">${esc(row)}</span></div>`;
+      at += took;
+      return html;
+    }).join('');
+  };
   const prompt = D.prompt || '';
-  // Mono glyphs are about 0.6em wide. Shrink the typed line so a long prompt fits on one line.
-  const fitPx = Math.min(18, Math.floor(380 / (Math.max(prompt.length, 1) * 0.6)));
   const T0 = W + 1.1, typeDur = Math.min(1.6, 0.04 * prompt.length + 0.2);
-  let html = `<div><span class="p">&gt; </span><span class="typed a" style="font-size:${fitPx}px;animation-name:type;animation-duration:${typeDur}s;animation-timing-function:steps(${Math.max(prompt.length, 1)},end);animation-delay:${T0}s">${esc(prompt)}</span></div>`;
+  let html = typedRows(prompt, 18, 13, 380, T0, typeDur);
   let u = T0 + typeDur + 0.2;
   (D.lines || []).forEach(l => {
     const ok = typeof l === 'object' && l.ok;

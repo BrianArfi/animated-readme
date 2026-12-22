@@ -27,6 +27,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import scenes as S  # noqa: E402
 import facts  # noqa: E402
+from describe import describe  # noqa: E402
 import lint  # noqa: E402
 import init  # noqa: E402
 import readme_text  # noqa: E402
@@ -58,10 +59,13 @@ def load(path):
 
 
 def localized(cfg, lang):
+    """The scenes of one language. One without an alt text gets it from the words on the picture."""
     try:
-        return S.localize(cfg, lang)
+        cfg = S.localize(cfg, lang)
     except ValueError as exc:
         raise Problem(str(exc))
+    return {**cfg, 'scenes': [s if (s.get('alt') or '').strip() or s.get('template') not in S.TEMPLATES
+                              else {**s, 'alt': describe(s, lang or cfg.get('language'))} for s in cfg['scenes']]}
 
 
 def dark_name(path):

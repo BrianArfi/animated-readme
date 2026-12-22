@@ -20,6 +20,7 @@ import re
 from pathlib import Path
 
 import template_inputs as T
+from describe import line_text
 from facts import ME
 
 SKILL = Path(__file__).resolve().parent.parent
@@ -151,15 +152,14 @@ def localize(cfg, lang):
     if table is None:
         have = ', '.join(sorted(cfg.get('lang') or {})) or 'none'
         first = cfg['scenes'][0]
-        example = {'lang': {lang: {first['name']: {'alt': '...', 'data': {'title': '...'}}}}}
+        example = {'lang': {lang: {first['name']: {'data': {'title': '...'}}}}}
         raise ValueError(f'no words for "{lang}" in the scene file (languages there: {have}). Next to "scenes", add '
                          f'{json.dumps(example)[1:-1]} with only the texts that change')
     scenes = []
     for s in cfg['scenes']:
         s = dict(s)
         over = dict(table.get(s['name']) or {})
-        if 'alt' in over:
-            s['alt'] = over.pop('alt')
+        s['alt'] = over.pop('alt', '')           # without one it is made from the words of this language
         over = over.pop('data', over)
         s['data'] = merge(s.get('data') or {}, over)
         for key in (*FORMATS, 'still'):
@@ -221,8 +221,8 @@ def problems(cfg):
             if s.get(key) and str(s[key]).lower().endswith('.svg'):
                 out.append(f'{where}: "{key}" cannot be an svg file')
         alt = (s.get('alt') or '').strip()
-        if len(alt) < 40:
-            out.append(f'{where}: "alt" is missing or too short. Describe what the GIF shows, '
+        if s.get('html') and t not in TEMPLATES and len(alt) < 40:
+            out.append(f'{where}: "alt" is missing or too short. Describe what your page shows, '
                        'in order, for someone who cannot see it.')
         d = s.get('data') or {}
         for key, message in TEMPLATES.get(t, {}).get('need', []):
@@ -289,6 +289,9 @@ def scene_data(cfg, scene, base, dark=False):
     data = dict(scene.get('data') or {})
     if scene['template'] not in ('terminal', 'code'):       # there the stars are part of what is shown
         data = {k: v if k == 'title' else plain(v) for k, v in data.items()}
+        if isinstance(data.get('lines'), list):              # {"out": "a\nb"}, the way a terminal scene takes them
+            data['lines'] = [row for x in data['lines'] for row in
+                             ([x] if isinstance(x, dict) and x.get('ok') else str(line_text(x)).split('\n'))]
     theme = data.get('theme') or cfg.get('theme') or {}
     if dark:
         # A light paper or ink would undo the dark palette; accents stay the project's own.

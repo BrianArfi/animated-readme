@@ -31,9 +31,11 @@ def render(path, capsys, *args):
 
 def test_config_checks():
     assert S.problems(EXAMPLE) == []
-    bad = {'scenes': [{'name': 'x', 'template': 'hero', 'gif': 'x.gif', 'alt': 'short', 'data': {}}]}
+    bad = {'scenes': [{'name': 'x', 'template': 'hero', 'gif': 'x.gif', 'data': {}},
+                      {'name': 'own', 'html': 'page.html', 'gif': 'own.gif', 'alt': 'short'}]}
     found = S.problems(bad)
-    assert any('alt' in p for p in found) and any('title' in p for p in found), found
+    assert any('[0]' in p and 'title' in p for p in found) and not any('[0]' in p and 'alt' in p for p in found), found
+    assert any('[1]' in p and 'alt' in p for p in found), found       # nobody else knows what your own page shows
     found = S.problems({**EXAMPLE, 'style': 'neon-unicorn'})
     assert any('neon-unicorn' in p and 'pixel' in p for p in found), found
     found = S.problems({'scenes': [dict(EXAMPLE['scenes'][0], style='nope')]})
@@ -177,3 +179,17 @@ def test_webp_mp4_and_ffmpeg_gif(tmp_path, capsys):
     assert (path / 'mine.webp').read_bytes()[8:12] == b'WEBP'
     assert (path / 'mine.mp4').read_bytes()[4:8] == b'ftyp'
     assert gifread.read(path / 'mine.gif')['loop'] == 0
+
+
+def test_a_long_typed_prompt_breaks_between_words(tmp_path, capsys):
+    prompt = 'python3 scripts/voiceprint.py check --profile profile.json --file examples/draft.md'
+    hero = {'name': 'hero', 'template': 'hero', 'still': 'hero.png', 'data': {
+        'title': 'Drafts that sound like **you**', 'prompt': prompt, 'lines': [{'out': 'FAIL  Length 298 characters'}],
+        'result': {'title': 'Held back', 'items': ['Too long for you']}}}
+    pain = {'name': 'pain', 'template': 'before-after', 'still': 'pain.png', 'data': {
+        'title': 'By hand', 'before': [{'tag': 'late', 'text': 'It takes an hour'}], 'after': ['It takes a minute'], 'prompt': prompt}}
+    (tmp_path / 'readme-scenes.json').write_text(json.dumps({'scenes': [hero, pain]}), encoding='utf-8')
+    got = render(tmp_path, capsys)
+    assert [s['warnings'] for s in got['scenes']] == [[], []]
+    page = S.fill('hero', S.scene_data({}, hero, tmp_path), 9)
+    assert 'typedRows' in page and 'object Object' not in page

@@ -17,7 +17,7 @@ It never uses the network for templates and custom `html` scenes.
 
 ## A new template
 
-Copy `assets/templates/bars.html` and its functions. Four places change:
+Copy `assets/templates/bars.html` and its functions. Five places change:
 
 1. `assets/templates/<name>.html`: `<html lang="en">`, `</head>`, `/*BASE_CSS*/` inside `<style>`,
    then `const D = /*DATA*/null;` and `/*BASE_JS*/` in the script. The renderer fills both marks
@@ -28,7 +28,11 @@ Copy `assets/templates/bars.html` and its functions. Four places change:
 3. `scripts/template_inputs.py`: `check_<name>(data)` returns a list of messages (empty is fine),
    `<name>(data, base_dir)` returns the data with `_end`, the second the last thing appears. Read
    and inline input files here.
-4. `scripts/scenes.py`: add `'<name>': _spec('<name>', (1600, 900))` to `TEMPLATES.update`.
+4. `scripts/scenes.py`: add `'<name>': _spec('<name>', (1600, 900), 'fields it reads')` to
+   `TEMPLATES.update`. A field that is not in that list gets a warning.
+5. `scripts/describe.py`: a function in `MAKE` that tells the picture in words. It is the alt text of
+   every scene that has no `alt` of its own. Phrases are there in English and Indonesian
+   (`"language": "id"` in the scene file, or `--lang id`).
 
 Then add a made-up scene to `tests/fixtures.py`: the tests render it in all styles and check
 its text. Check your work with `python scripts/readme.py render --check`, then `render`, and look

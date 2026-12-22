@@ -2,9 +2,11 @@
 import json
 
 import pytest
+import readme
 import scenes as S
 import template_inputs as T
-from fixtures import png
+from describe import describe
+from fixtures import DATA, fixture, png
 
 
 def test_cast_file(tmp_path):
@@ -125,7 +127,7 @@ def test_missing_language_shows_what_to_add():
     cfg = {'scenes': [{'name': 'hero', 'template': 'hero', 'data': {}}]}
     with pytest.raises(ValueError) as e:
         S.localize(cfg, 'id')
-    assert '"lang": {"id": {"hero": {"alt": "...", "data": {"title": "..."}}}}' in str(e.value)
+    assert '"lang": {"id": {"hero": {"data": {"title": "..."}}}}' in str(e.value)
 
 
 def test_long_terminal_lines_break_between_words():
@@ -137,3 +139,35 @@ def test_long_terminal_lines_break_between_words():
     rows = T._rows('  - ' + 'word ' * 30)
     assert len(rows) == 2 and rows[1].startswith('  word') and not rows[0].endswith(' ')
     assert T._rows('\x1b[31m' + 'a b ' * 40) == ['\x1b[31m' + 'a b ' * 40]     # colours: the screen itself cuts it
+
+
+@pytest.mark.parametrize('name', sorted(S.TEMPLATES))
+def test_alt_text_is_made_from_the_words_on_the_picture(name, tmp_path):
+    scene = fixture(name, tmp_path)
+    text = describe(scene)
+    assert 40 <= len(text) <= 420 and text.endswith('.') and '[object' not in text and '**' not in text, text
+    title = str(scene['data']['title']).replace('**', '').rstrip('.')
+    assert title in text
+    if name in ('hero', 'before-after', 'compare', 'numbers', 'terminal'):
+        assert describe(scene, 'id') != text and title in describe(scene, 'id-ID')
+    if name == 'before-after':
+        assert 'After: ' in text                    # a long list before does not push out what comes after
+
+
+def test_a_scene_without_alt_gets_one_in_its_language():
+    scene = {'name': 'speed', 'template': 'bars', 'gif': 'a.gif', 'data': {'title': 'Start', 'bars': [
+        {'label': 'old', 'value': 3}, {'label': 'new', 'value': 1}], 'unit': ' s', 'source': 'x'}}
+    cfg = {'scenes': [scene, dict(scene, name='mine', alt='Written by hand.')],
+           'lang': {'id': {'speed': {'data': {'title': 'Mulai'}}}}}
+    assert S.problems(cfg) == []
+    assert [s['alt'] for s in readme.localized(cfg, None)['scenes']] == ['Bar chart, "Start": old 3 s; new 1 s.', 'Written by hand.']
+    assert readme.localized(cfg, 'id')['scenes'][0]['alt'] == 'Grafik batang, "Mulai": old 3 s; new 1 s.'
+    assert readme.localized(dict(cfg, language='id'), None)['scenes'][0]['alt'].startswith('Grafik batang, "Start"')
+
+
+def test_hero_takes_lines_the_way_a_terminal_scene_does(tmp_path):
+    scene = {'template': 'hero', 'data': {'title': 'T', 'lines': [{'out': 'one\ntwo'}, {'cmd': 'three'}, 'four']}}
+    assert S.scene_data({}, scene, tmp_path)['lines'] == ['one', 'two', 'three', 'four']
+    keep = {'text': 'done', 'ok': True}
+    scene = {'template': 'before-after', 'data': {'title': 'T', 'lines': [{'text': 'plain'}, keep]}}
+    assert S.scene_data({}, scene, tmp_path)['lines'] == ['plain', keep]

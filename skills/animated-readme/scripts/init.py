@@ -153,7 +153,6 @@ def config(d, kind, style=None):
             scene['gif'] = 'docs/%s.gif' % name
         if name in ('hero', 'social'):
             scene['still'] = 'docs/%s.png' % name
-        scene['alt'] = 'TODO: describe what this picture shows, in order, for someone who cannot see it.'
         scene['data'] = data
         scenes.append(scene)
     return {'style': style, 'scenes': scenes} if style else {'scenes': scenes}
