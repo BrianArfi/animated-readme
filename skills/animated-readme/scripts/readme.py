@@ -105,7 +105,7 @@ def plan_jobs(cfg, base, work, a):
     jobs, stamp = [], engine_stamp()
     encoder = a.encoder
     if encoder == 'auto':
-        encoder = 'ffmpeg' if shutil.which('ffmpeg') else 'built-in'
+        encoder = 'built-in'
     for s in cfg['scenes']:
         if a.only and s['name'] not in a.only:
             continue
@@ -196,11 +196,11 @@ def render_job(job, browser, base):
 
 
 def run_jobs(jobs, base):
-    """Render the jobs. Returns {id: result or exception}."""
+    """Render the jobs. Returns ({id: result or exception}, an open browser for the sheet or None)."""
     import threading
 
     import engine
-    results, lock = {}, threading.Lock()
+    results, lock, spare = {}, threading.Lock(), []
     queue = list(jobs)
     offline = True
     lanes = min(len(jobs), 4) if (os.cpu_count() or 1) >= 8 else 1
@@ -224,14 +224,19 @@ def run_jobs(jobs, base):
                     results[queue.pop(0)['id']] = exc
         finally:
             if browser:
-                browser.close()
+                with lock:
+                    keep = not spare        # the first lane that is done lends its browser to the sheet
+                    if keep:
+                        spare.append(browser)
+                if not keep:
+                    browser.close()
 
     threads = [threading.Thread(target=lane) for _ in range(lanes)]
     for t in threads:
         t.start()
     for t in threads:
         t.join()
-    return results
+    return results, (spare[0] if spare else None)
 
 
 def read_cache(base):
@@ -256,12 +261,12 @@ def render(a):
     for n in a.only or []:
         if n not in names:
             raise Problem(f'No scene "{n}". Scenes: {", ".join(names)}.')
-    work = Path(tempfile.mkdtemp(prefix='scenes-'))
+    work, browser = Path(tempfile.mkdtemp(prefix='scenes-')), None
     try:
         jobs = plan_jobs(cfg, base, work, a)
         cache = read_cache(base)
         todo = [j for j in jobs if a.force or not unchanged(j, cache['jobs'].get(j['id']), base)]
-        results = run_jobs(todo, base) if todo else {}
+        results, browser = run_jobs(todo, base) if todo else ({}, None)
     finally:
         shutil.rmtree(work, ignore_errors=True)
 
@@ -292,8 +297,10 @@ def render(a):
     drawn = any(not isinstance(r, Exception) for r in results.values())
     if strips and (drawn or not sheet.is_file()):
         import engine
-        with engine.open_browser() as browser:
-            engine.sheet(browser, strips, sheet)
+        browser = browser or engine.open_browser()
+        engine.sheet(browser, strips, sheet)
+    if browser:
+        browser.close()
     snippets = write_snippets(cfg, base, a.lang, a.dark)
 
     if a.json:
@@ -336,7 +343,7 @@ def add_render_args(p):
     p.add_argument('--lang', help='use the "lang" data of this language and write to <dir>/<lang>/')
     p.add_argument('--budget', type=float, help='largest GIF in MB (default 4)')
     p.add_argument('--encoder', choices=['auto', 'ffmpeg', 'built-in'], default='auto',
-                   help='GIF encoder (auto: ffmpeg when on PATH)')
+                   help='GIF encoder (auto: built-in, which is smaller and closer to the source colours)')
     p.add_argument('--all', action='store_true', help='print every warning')
     p.add_argument('--json', action='store_true')
 

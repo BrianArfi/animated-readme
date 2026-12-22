@@ -15,11 +15,15 @@ import tempfile
 import threading
 from pathlib import Path
 
-from chrome import Browser, PageError, Tab, _Socket
+from chrome import Browser, PageError
 
 ASSETS = Path(__file__).resolve().parent.parent / 'assets'
 # A render never touches the network: every host name resolves to nothing.
 OFFLINE = ('--host-resolver-rules=MAP * ~NOTFOUND',)
+# The same page state gives the same pixels: finish every drawing stage before the picture is taken.
+STEADY = ('--run-all-compositor-stages-before-draw', '--disable-new-content-rendering-timeout',
+          '--disable-threaded-animation', '--disable-checker-imaging', '--disable-partial-raster',
+          '--disable-image-animation-resync', '--disable-lcd-text')
 
 # Installed in every tab after the page loads. Animations are kept in a set, because a finished
 # animation without fill drops out of document.getAnimations() and could not be sought back.
@@ -43,6 +47,7 @@ SETUP = r"""
     'canvas, video, animate, animateTransform, animateMotion, set, marquee, img[src$=".gif" i], img[src^="data:image/gif"]');
   window.__ar = {
     seek(ms) {
+      this.thaw();
       gather(ms);
       let r = null, own = false;
       if (window.__seek) { r = window.__seek(ms); own = true; gather(ms); }
@@ -54,6 +59,29 @@ SETUP = r"""
         s += !t || t.progress == null ? '-,' : Math.round(t.progress * 1e4) + '.' + t.currentIteration + ',';
       }
       return s;
+    },
+    // For a screenshot: every animated value becomes a plain style and the animation lets go of its
+    // element. The browser then draws the page as still content. With a paused animation attached it
+    // draws the element in a layer of its own, and that text depends on what the layer held before.
+    freeze() {
+      this.thaw();
+      const hold = [];
+      for (const a of all) {
+        const e = a.effect;
+        if (!e || !e.target || e.pseudoElement) continue;
+        hold.push([a, e, e.target]);
+      }
+      const styles = new Map();
+      for (const h of hold) if (!styles.has(h[2])) styles.set(h[2], h[2].getAttribute('style'));
+      for (const h of hold) { try { h[0].commitStyles(); } catch (x) { styles.delete(h[2]); h[1] = null; } }
+      for (const h of hold) if (h[1]) h[1].target = null;
+      this.held = { hold, styles };
+    },
+    thaw() {
+      if (!this.held) return;
+      for (const [el, css] of this.held.styles) css === null ? el.removeAttribute('style') : el.setAttribute('style', css);
+      for (const h of this.held.hold) if (h[1]) h[1].target = h[2];
+      this.held = null;
     },
     moving() {
       const out = new Set();
@@ -138,26 +166,6 @@ CHECK = r"""
 """
 
 
-def new_tab(browser, w, h, scale=1):
-    """A tab in its own window. A tab behind another one in a window draws no frames, and its
-    screenshot never comes back, so parallel tabs each need a window."""
-    with browser.lock:
-        ws = _Socket(json.loads(browser._http('/json/version'))['webSocketDebuggerUrl'], browser.timeout)
-        try:
-            ws.send(json.dumps({'id': 1, 'method': 'Target.createTarget',
-                                'params': {'url': 'about:blank', 'newWindow': True}}))
-            reply = {}
-            while reply.get('id') != 1:
-                reply = json.loads(ws.recv(browser.timeout))
-        finally:
-            ws.s.close()
-        target = reply['result']['targetId']
-    url = 'ws://127.0.0.1:%d/devtools/page/%s' % (browser.port, target)
-    tab = Tab(browser, target, url, browser.timeout)
-    tab.size(w, h, scale)
-    return tab
-
-
 class Shooter:
     """One page in one browser. Screenshots are cached by state, tabs are reused."""
 
@@ -172,7 +180,7 @@ class Shooter:
         return self.tabs[i]
 
     def _open(self, scale):
-        tab = new_tab(self.browser, self.w, self.h, scale)
+        tab = self.browser.tab(self.w, self.h, scale)
         if self.scheme:
             tab.media(self.scheme)
         tab.goto(self.page)
@@ -204,10 +212,11 @@ class Shooter:
         return [self.cache[k] for k in keys]
 
     def _capture(self, items):
+        """Take the screenshots that are missing. Which tab draws which frame depends only on the
+        frame's place in the list: the browser rasters moving text a little differently after a
+        different frame, and the same input must give the same bytes on every run."""
         count = max(1, min(self.workers, math.ceil(len(items) / 6)))
         errors = []
-        todo = iter(items)
-        lock = threading.Lock()
         while len(self.tabs) < count:
             self.tabs.append(None)
 
@@ -216,13 +225,10 @@ class Shooter:
                 if self.tabs[i] is None:
                     self.tabs[i] = self._open(self.scale)
                 tab = self.tabs[i]
-                while not errors:
-                    with lock:
-                        item = next(todo, None)
-                    if item is None:
+                for key, t in items[i::count]:
+                    if errors:
                         return
-                    key, t = item
-                    tab.eval('(t) => { window.__ar.seek(t); }', t)
+                    tab.eval('(t) => { window.__ar.seek(t); window.__ar.freeze(); }', t)
                     self.cache[key] = tab.shot(fast=True)
             except Exception as exc:  # noqa: BLE001  raised again in the caller
                 errors.append(exc)
@@ -319,7 +325,7 @@ def _ffmpeg(frames, out, fps, width, colors, hold):
 
 def _builtin(browser, frames, out, fps, width, colors, hold):
     """Encode inside the browser with assets/gifenc.js."""
-    tab = new_tab(browser, 64, 64)
+    tab = browser.tab(64, 64)
     try:
         tab.eval((ASSETS / 'gifenc.js').read_text(encoding='utf-8') + '\n;true')
         tab.eval('(w, c) => { GIFENC.start(w, c); }', width, colors)
@@ -352,7 +358,7 @@ def encode(browser, frames, out, fps, width, colors=128, hold=0.0, encoder='auto
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     kind = out.suffix.lower()
-    use_ffmpeg = encoder == 'ffmpeg' or (encoder == 'auto' and has_ffmpeg())
+    use_ffmpeg = encoder == 'ffmpeg'
     if kind != '.gif' or use_ffmpeg:
         if not has_ffmpeg():
             raise PageError(f'{out.name} needs ffmpeg on PATH. Install ffmpeg, or ask for a .gif.')
@@ -398,7 +404,7 @@ def _compose(browser, body, width, work, out, fmt='png'):
     page.write_text('<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#777;'
                     'font:700 15px system-ui,sans-serif;color:#fff}img{display:block}</style>'
                     f'<body style="width:{width}px">{body}</body>', encoding='utf-8')
-    tab = new_tab(browser, width, 200)
+    tab = browser.tab(width, 200)
     try:
         tab.goto(page)
         tab.eval(LOADED)
@@ -440,4 +446,4 @@ def sheet(browser, strips, out):
 
 
 def open_browser(offline=True):
-    return Browser(args=OFFLINE if offline else ())
+    return Browser(args=STEADY + (OFFLINE if offline else ()))

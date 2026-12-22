@@ -29,6 +29,7 @@ import glob
 import json
 import os
 import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -40,7 +41,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-__version__ = '1.0.0'
+__version__ = '1.1.0'
 
 
 class NoBrowser(RuntimeError):
@@ -308,7 +309,7 @@ class Tab:
 
     def close(self):
         try:
-            self.browser._http('/json/close/' + self.id)
+            self.browser.command('Target.closeTarget', targetId=self.id)
         except Exception:
             pass
         self.ws.close()
@@ -316,12 +317,44 @@ class Tab:
 
 # ------------------------------------------------------------------ the browser
 
+PROFILE = 'skill-chrome-'
+
+
+def _kill(pid):
+    try:
+        if os.name == 'nt':
+            os.kill(pid, signal.SIGTERM)    # on Windows this ends the process, no questions asked
+        else:
+            os.killpg(os.getpgid(pid), signal.SIGKILL)
+    except OSError:
+        pass
+
+
+def _sweep():
+    """Remove profiles that an earlier run could not delete. A browser that still runs keeps its own."""
+    for d in glob.glob(os.path.join(tempfile.gettempdir(), PROFILE + '*')):
+        try:
+            if time.time() - os.path.getmtime(d) < 900:
+                continue
+            try:
+                port = int((Path(d) / 'DevToolsActivePort').read_text().split('\n')[0])
+                socket.create_connection(('127.0.0.1', port), timeout=0.5).close()
+                continue                    # still in use
+            except (OSError, ValueError):
+                pass
+            shutil.rmtree(d, ignore_errors=True)
+        except OSError:
+            pass
+
+
 class Browser:
     """One headless browser with a throwaway profile. Use it as a context manager."""
 
     def __init__(self, path=None, timeout=60, args=()):
         self.path, self.timeout, self.proc = path or find_browser(), timeout, None
-        self.profile = tempfile.mkdtemp(prefix='skill-chrome-')
+        self.port, self.ws, self.n = None, None, 0
+        threading.Thread(target=_sweep, daemon=True).start()
+        self.profile = tempfile.mkdtemp(prefix=PROFILE)
         cmd = [self.path, '--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + self.profile,
                '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--hide-scrollbars',
                '--mute-audio', '--disable-background-networking', '--disable-component-update', '--disable-sync',
@@ -367,10 +400,28 @@ class Browser:
         with opener.open(req, timeout=self.timeout) as r:
             return r.read()
 
-    def tab(self, w=1280, h=720, scale=1):
+    def command(self, method, **params):
+        """One DevTools command to the browser itself, not to a tab. Safe from several threads."""
         with self.lock:
-            info = json.loads(self._http('/json/new?about:blank', 'PUT'))
-        t = Tab(self, info['id'], info['webSocketDebuggerUrl'], self.timeout)
+            if self.ws is None:
+                self.ws = _Socket(json.loads(self._http('/json/version'))['webSocketDebuggerUrl'], self.timeout)
+            self.n += 1
+            self.ws.send(json.dumps({'id': self.n, 'method': method, 'params': params}))
+            while True:
+                try:
+                    msg = json.loads(self.ws.recv(self.timeout))
+                except socket.timeout:
+                    raise PageError('timed out waiting for %s' % method)
+                if msg.get('id') == self.n:
+                    if 'error' in msg:
+                        raise PageError('%s: %s' % (method, msg['error'].get('message')))
+                    return msg.get('result', {})
+
+    def tab(self, w=1280, h=720, scale=1):
+        """A new page in its own window. A tab that sits behind another one draws no frames, and
+        its screenshot never comes back, so tabs that work in parallel each need a window."""
+        target = self.command('Target.createTarget', url='about:blank', newWindow=True)['targetId']
+        t = Tab(self, target, 'ws://127.0.0.1:%d/devtools/page/%s' % (self.port, target), self.timeout)
         t.size(w, h, scale)
         return t
 
@@ -405,26 +456,31 @@ class Browser:
         return out
 
     def close(self):
-        if getattr(self, 'port', None):
-            try:                            # ask politely: works for a handed-over process too
-                info = json.loads(self._http('/json/version'))
-                ws = _Socket(info['webSocketDebuggerUrl'], 3)
-                ws.send('{"id":1,"method":"Browser.close"}')
-                self.proc.wait(5)
-                ws.s.close()
-            except Exception:
-                pass
+        """End the browser at once. The profile is a throwaway, so there is nothing to save, and a
+        polite goodbye takes seconds on a busy machine."""
         if self.proc and self.proc.poll() is None:
-            self.proc.kill()
+            _kill(self.proc.pid)
             try:
                 self.proc.wait(5)
             except Exception:
                 pass
-        for _ in range(20):                 # Windows keeps a lock on the profile for a moment
+        elif self.port:                     # Edge handed over to a second process: end that one
+            try:
+                for p in self.command('SystemInfo.getProcessInfo')['processInfo']:
+                    if p.get('type') == 'browser':
+                        _kill(p['id'])
+            except Exception:
+                try:
+                    self.command('Browser.close')
+                except Exception:
+                    pass
+        if self.ws:
+            self.ws.s.close()
+        for _ in range(8):                  # Windows keeps a lock for a moment; _sweep takes what is left
             shutil.rmtree(self.profile, ignore_errors=True)
             if not os.path.isdir(self.profile):
                 break
-            time.sleep(0.1)
+            time.sleep(0.05)
 
     def __enter__(self):
         return self

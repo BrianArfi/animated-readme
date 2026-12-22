@@ -1,16 +1,19 @@
-// A small GIF encoder that runs inside the headless browser, used when ffmpeg is not installed.
-// One global palette (median cut, then a few k-means rounds), nearest colour with a cache,
-// only the changed rectangle per frame with unchanged pixels transparent, and LZW.
+// A small GIF encoder that runs inside the headless browser, so no ffmpeg is needed.
+// One global palette (flat colours exactly, the rest by median cut and a few k-means rounds),
+// nearest colour with a cache, only the changed rectangle per frame with unchanged pixels
+// transparent, and LZW.
 // No dithering: the scenes are flat artwork.
 //   GIFENC.start(width, colors); await GIFENC.add(pngBase64) per unique frame; GIFENC.palette();
 //   await GIFENC.frame(id, centiseconds) per frame; n = GIFENC.finish(); GIFENC.chunk(from, len)
 window.GIFENC = (() => {
   const BIN = 1 << 18;                       // 6 bits per channel
-  let width, height, colors, images, count, sr, sg, sb, pal, ncol, clear, cache, out, prev, pending, ctx;
+  let width, height, colors, images, count, sr, sg, sb, exact, seen, pal, ncol, clear, cache, out, prev, pending, ctx;
+  const table = new Uint16Array(1 << 20);    // LZW: (code << 8 | index) to the next code
 
   function start(w, c) {
     width = w; height = 0; colors = Math.max(2, Math.min(256, c)); images = [];
     count = new Float64Array(BIN); sr = new Float64Array(BIN); sg = new Float64Array(BIN); sb = new Float64Array(BIN);
+    exact = new Map(); seen = 0;
     out = new Bytes(); prev = null; pending = null;
   }
 
@@ -40,17 +43,32 @@ window.GIFENC = (() => {
       const k = ((px[i] >> 2) << 12) | ((px[i + 1] >> 2) << 6) | (px[i + 2] >> 2);
       count[k]++; sr[k] += px[i]; sg[k] += px[i + 1]; sb[k] += px[i + 2];
     }
+    // Flat areas: the same colour three times in a row. Counted exactly, not per bin.
+    for (let i = (id % 5) * 4; i + 8 < px.length; i += 20) {
+      const c = (px[i] << 16) | (px[i + 1] << 8) | px[i + 2];
+      if (px[i + 4] === px[i] && px[i + 5] === px[i + 1] && px[i + 6] === px[i + 2]
+        && px[i + 8] === px[i] && px[i + 9] === px[i + 1] && px[i + 10] === px[i + 2]) {
+        exact.set(c, (exact.get(c) || 0) + 1);
+      }
+      seen++;
+    }
     return id;
   }
 
   function palette() {
+    // Flat colours that cover at least 1 pixel in 2,000 keep their exact value, up to 40% of the palette.
+    const flat = [...exact].filter(e => e[1] >= seen / 2000).sort((a, b) => b[1] - a[1] || a[0] - b[0])
+      .slice(0, Math.floor(colors * 0.4)).map(e => [e[0] >> 16, (e[0] >> 8) & 255, e[0] & 255]);
     const pts = [];
     for (let k = 0; k < BIN; k++) {
       const n = count[k];
       // A power below 1 keeps small accent colours from losing to the large flat areas.
-      if (n) pts.push({ c: [sr[k] / n, sg[k] / n, sb[k] / n], w: Math.pow(n, 0.6), n });
+      if (!n) continue;
+      const c = [sr[k] / n, sg[k] / n, sb[k] / n];
+      if (flat.length && far(flat[nearestOf(flat, c[0], c[1], c[2])], c) < 27) continue;
+      pts.push({ c, w: Math.pow(n, 0.6), n });
     }
-    const want = colors - 1;                 // one index is kept for "unchanged"
+    const want = Math.max(1, colors - 1 - flat.length);      // one index is kept for "unchanged"
     const stats = list => {
       let w = 0; const m = [0, 0, 0], v = [0, 0, 0];
       for (const p of list) { w += p.w; for (let a = 0; a < 3; a++) m[a] += p.c[a] * p.w; }
@@ -83,12 +101,7 @@ window.GIFENC = (() => {
       }
       cents = sum.map((s, i) => s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : cents[i]);
     }
-    // The largest flat areas get their exact colour, so a background does not shift.
-    const taken = new Set();
-    for (const p of pts.slice().sort((p, q) => q.n - p.n).slice(0, 24)) {
-      const i = nearestOf(cents, p.c[0], p.c[1], p.c[2]);
-      if (!taken.has(i)) { taken.add(i); cents[i] = p.c; }
-    }
+    if (pts.length || !flat.length) cents = flat.concat(cents); else cents = flat;
     ncol = cents.length;
     clear = ncol;                            // the transparent index
     pal = cents.map(c => c.map(Math.round));
@@ -96,6 +109,8 @@ window.GIFENC = (() => {
     header();
     return ncol;
   }
+
+  const far = (p, q) => 2 * (p[0] - q[0]) ** 2 + 4 * (p[1] - q[1]) ** 2 + 3 * (p[2] - q[2]) ** 2;
 
   function nearestOf(list, r, g, b) {
     let best = 0, d = Infinity;
@@ -198,23 +213,26 @@ window.GIFENC = (() => {
       bits |= code << nbits; nbits += size;
       while (nbits >= 8) { push(bits & 255); bits >>>= 8; nbits -= 8; }
     };
-    const table = new Map();
+    const used = new Uint32Array(4096);
+    let nused = 0;
+    const wipe = () => { for (let i = 0; i < nused; i++) table[used[i]] = 0; nused = 0; };
     emit(CLEAR);
     let cur = data[0];
     for (let i = 1; i < data.length; i++) {
       const c = data[i];
       const key = (cur << 8) | c;
-      const hit = table.get(key);
-      if (hit !== undefined) { cur = hit; continue; }
+      const hit = table[key];
+      if (hit) { cur = hit; continue; }
       emit(cur);
       if (next === 4096) {
-        emit(CLEAR); table.clear(); size = min + 1; next = END + 1;
+        emit(CLEAR); wipe(); size = min + 1; next = END + 1;
       } else {
         if (next === (1 << size)) size++;
-        table.set(key, next++);
+        table[key] = next++; used[nused++] = key;
       }
       cur = c;
     }
+    wipe();
     emit(cur);
     emit(END);
     if (nbits > 0) push(bits & 255);
