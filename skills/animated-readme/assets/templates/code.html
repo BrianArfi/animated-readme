@@ -41,7 +41,7 @@ page(() => {
   $('pf').textContent = D.afterLabel || 'after';
   fit($('pb'), 22); fit($('pf'), 22);
   const s = $('s');
-  const px = Math.max(22, Math.min(38, Math.floor(1350 / (Math.max(D._wide, 30) * 0.62)), Math.floor(650 / (D._tall * 1.55))));
+  const px = Math.max(22, Math.min(46, Math.floor(1350 / (Math.max(D._wide, 30) * 0.62)), Math.floor(650 / (D._tall * 1.55))));
   s.style.fontSize = px + 'px';
   const high = px * 1.55 + 'px';
   D._lines.forEach(l => {

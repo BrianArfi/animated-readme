@@ -55,7 +55,7 @@ page(() => {
       const ring = (d, b) => {
         const e = make(view, 'ring');
         e.style.cssText = `left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px;border-width:${b}px;` +
-          `box-shadow:0 0 0 ${3 / z}px var(--ink), inset 0 0 0 ${3 / z}px var(--ink)`;
+          `box-shadow:0 0 0 ${4 / z}px #0A1512, inset 0 0 0 ${4 / z}px #0A1512`;
         return e;
       };
       anim(ring(84 / z, 7 / z), [{ opacity: 0, transform: 'scale(1.8)' }, { opacity: 1, transform: 'none' }], 0.4, s.at + 0.6);

@@ -34,7 +34,7 @@ page(() => {
   // A short session gets bigger type: the longest row and the number of rows decide.
   let wide = 1, tall = 1;
   D._ops.forEach(o => { if (o.clear) return; tall = Math.max(tall, o.r + 1); wide = Math.max(wide, o.s.reduce((a, s) => a + (s[3] ? 2 : [...s[0]].length), 1)); });
-  const px = Math.max(27, Math.min(40, Math.floor(1430 / (wide * 0.62)), Math.floor(640 / (tall * 1.52))));
+  const px = Math.max(27, Math.min(46, Math.floor(1430 / (wide * 0.62)), Math.floor(640 / (tall * 1.52))));
   $('s').style.fontSize = px + 'px';
   shownRows = Math.floor(645 / (px * 1.52));
 }, t => {
