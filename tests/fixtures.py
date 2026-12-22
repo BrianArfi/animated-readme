@@ -18,6 +18,18 @@ DATA = {
         {'value': 12400, 'label': 'files checked per run'},
         {'value': 38, 'suffix': '%', 'label': 'smaller release build'}],
         'source': 'bench/results.csv in this repo, 2031-04-02'},
+    'bars': lambda tmp: {'title': 'Cold start, median of 30 runs', 'unit': ' ms', 'bars': [
+        {'label': 'parcel-kit 3', 'value': 180, 'highlight': True}, {'label': 'parcel-kit 2', 'value': 640},
+        {'label': 'shell script', 'value': 1250}, {'label': 'container image', 'value': 2900}],
+        'source': 'bench/coldstart.csv, laptop with 8 cores, 2031-04-02'},
+    'compare': lambda tmp: {'title': 'Which one fits a small team?', 'columns': ['parcel-kit', 'Make', 'CI only'],
+        'highlight': 'parcel-kit', 'rows': [
+            {'label': 'Works offline', 'cells': ['yes', 'yes', 'no']},
+            {'label': 'Cache between machines', 'cells': ['yes', 'no', 'partly']},
+            {'label': 'Setup time', 'cells': ['2 min', '1 hour', 'half a day']},
+            {'label': 'Windows without extra tools', 'cells': ['yes', 'partly', 'yes']},
+            {'label': 'Config file needed', 'cells': ['no', 'yes', 'yes']}],
+        'source': 'each project documentation, read 2031-04-02'},
 }
 
 

@@ -245,3 +245,65 @@ def numbers(d, base):
         decimals = n.get('decimals', len(text.split('.')[1]) if '.' in text else 0)
         items.append({**n, 'value': value, 'decimals': int(decimals), 'at': round(0.5 + i * 0.4, 2)})
     return {**d, 'numbers': items, '_count': COUNT, '_end': round(items[-1]['at'] + COUNT, 2)}
+
+
+# ------------------------------------------------------------------ bars
+
+GROW = 1.3
+
+
+def check_bars(d):
+    items = d.get('bars')
+    if not isinstance(items, list) or not 2 <= len(items) <= 8:
+        return ['bars needs "bars": 2 to 8 of {"label": ..., "value": ...}']
+    out = [] if d.get('source') else ['bars needs a "source" line']
+    if any(not isinstance(b, dict) or 'value' not in b or not b.get('label') for b in items):
+        out.append('each bar needs "label" and "value"')
+    return out
+
+
+def bars(d, base):
+    items = []
+    for i, b in enumerate(d['bars']):
+        value = number(b['value'], 'a "value"')
+        if value < 0:
+            raise ValueError('bars start at zero, so a "value" cannot be negative')
+        raw = b['value']
+        text = b.get('text') or (f'{raw:,}' if isinstance(raw, (int, float)) else str(raw))
+        unit = str(d.get('unit', ''))
+        items.append({**b, 'value': value, 'text': text if b.get('text') else text + unit,
+                      'at': round(0.7 + i * 0.25, 2)})
+    if not any(b['value'] for b in items):
+        raise ValueError('bars need at least one "value" above zero')
+    return {**d, 'bars': items, '_grow': GROW, '_end': round(items[-1]['at'] + GROW, 2)}
+
+
+# ------------------------------------------------------------------ compare
+
+WORDS = {'yes': 'yes', 'no': 'no', 'partly': 'partly'}
+
+
+def check_compare(d):
+    columns, rows = d.get('columns'), d.get('rows')
+    if not isinstance(columns, list) or not 2 <= len(columns) <= 4:
+        return ['compare needs "columns": 2 to 4 names']
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 7:
+        return ['compare needs "rows": 1 to 7 of {"label": ..., "cells": [...]}']
+    if any(not isinstance(r, dict) or not r.get('label') or len(r.get('cells') or []) != len(columns) for r in rows):
+        return ['each compare row needs "label" and one cell per column']
+    if d.get('highlight') and d['highlight'] not in columns:
+        return ['"highlight" must be one of the "columns"']
+    return []
+
+
+def compare(d, base):
+    def cell(value):
+        if isinstance(value, bool):
+            return 'yes' if value else 'no'
+        low = str(value).strip().lower()
+        return low if low in WORDS else str(value)
+
+    rows = [{**r, 'cells': [cell(c) for c in r['cells']]} for r in d['rows']]
+    at = [round(0.6 + i * 0.6, 2) for i in range(len(rows))]
+    return {**d, 'rows': rows, 'words': {**WORDS, **(d.get('words') or {})}, '_at': at,
+            '_end': round(at[-1] + 0.35 + 0.12 * len(d['columns']), 2)}

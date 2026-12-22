@@ -43,6 +43,8 @@ contact sheet, `readme-sheet.png`. Look at the sheet once.
 | `how-it-works` | 3 or 4 steps, then a loop line | `title` `steps[{title,items,highlight}]` `loop` |
 | `terminal` | a real session, typed and scrolled | `title` `app` `lines[{cmd}/{out}/{pause}]` or `cast` (asciinema v2 file) `speed` |
 | `numbers` | 2 to 4 numbers that count up | `title` `numbers[{value,label,prefix,suffix}]` `source` |
+| `bars` | results to scale from zero | `title` `bars[{label,value,highlight}]` `unit` `source` |
+| `compare` | yes, no, partly or text per row | `title` `columns[]` `rows[{label,cells}]` `highlight` `source` |
 
 `theme` (paper, field, ink, signal, warn) wins over the style: keep it only for brand colours.
 5. **Render** (fast path). Fix each `!` warning by shortening copy, not by shrinking a template.

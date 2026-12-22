@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Comparison</title>
+<!-- Scene template: compare. Rows against 2 to 4 columns. Headers and row names stand from the start. -->
+<style>
+/*BASE_CSS*/
+  html, body { height: 900px; }
+  .table { position: absolute; left: 48px; right: 48px; top: 136px; bottom: 82px; padding: 8px 32px;
+           display: flex; flex-direction: column; justify-content: center; }
+  .tr { display: grid; align-items: stretch; flex: 0 1 100px; min-height: 0;
+        border-top: 2px solid color-mix(in srgb, currentColor 22%, transparent); }
+  .tr.head { border: 0; flex-basis: 86px; }
+  .tr > div { display: flex; align-items: center; justify-content: center; gap: 14px; min-width: 0; padding: 0 14px;
+              overflow: hidden; font: 600 30px/1.2 var(--body); text-align: center; }
+  .tr > div:first-child { justify-content: flex-start; text-align: left; }
+  .tr.head > div { font: 900 32px/1.2 var(--head); }
+  .tr > div.hi { background: color-mix(in srgb, var(--signal) 30%, transparent); }
+  .tr.head > div.hi { border-radius: 14px 14px 0 0; border-bottom: 6px solid var(--signal); }
+  .cell { display: flex; align-items: center; gap: 14px; }
+  .mark { width: 46px; height: 46px; flex: none; border-radius: 50%; border: 4px solid currentColor; }
+  .yes .mark { background: var(--signal); border-color: var(--on-signal); color: var(--on-signal); }
+  .no .mark { border-style: solid; }
+  .partly .mark { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+  .no { opacity: .92; }
+  svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+  <header><h1 id="title"></h1></header>
+  <div class="table" id="table"></div>
+  <div class="src" id="src"></div>
+  <div class="cover" id="cover"></div>
+<script>
+const D = /*DATA*/null;
+/*BASE_JS*/
+const ICON = { yes: '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+               no: '<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>', partly: '' };
+page(() => {
+  const hi = D.columns.indexOf(D.highlight);
+  const line = (cls, texts) => {
+    const tr = make($('table'), 'tr ' + cls);
+    tr.style.gridTemplateColumns = `minmax(0, 1.5fr) repeat(${D.columns.length}, minmax(0, 1fr))`;
+    return texts.map((t, i) => make(tr, i - 1 === hi && hi >= 0 ? 'hi' : '', t));
+  };
+  const cells = [];
+  cells.push(...line('head', ['', ...D.columns.map(esc)]));
+  D.rows.forEach((r, n) => {
+    const got = line('', [esc(r.label), ...r.cells.map(c => c in ICON
+      ? `<span class="cell ${c}"><i class="mark">${ICON[c]}</i>${esc(D.words[c])}</span>`
+      : `<span class="cell">${esc(c)}</span>`)]);
+    cells.push(...got);
+    got.slice(1).forEach((c, i) => appear(c.firstChild, D._at[n] + i * 0.12, 0.35));
+  });
+  cells.forEach(c => fit(c, 22, true));
+  if (D.source) { $('src').textContent = 'Source: ' + D.source; fit($('src'), 22); }
+});
+</script>
+</body>
+</html>

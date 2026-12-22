@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bars</title>
+<!-- Scene template: bars. Bars grow from zero, to scale. Labels and final values stand from the start. -->
+<style>
+/*BASE_CSS*/
+  html, body { height: 800px; }
+  .chart { position: absolute; left: 48px; right: 48px; top: 136px; bottom: 82px; padding: 16px 36px;
+           display: flex; flex-direction: column; justify-content: center; }
+  .row { display: flex; align-items: center; gap: 28px; flex: 0 1 108px; min-height: 0; }
+  .name { width: 380px; flex: none; font: 600 30px/1.2 var(--body); text-align: right; overflow: hidden; }
+  .track { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 18px; border-left: 4px solid currentColor; }
+  .bar { height: 62%; max-height: 60px; flex: none; background: color-mix(in srgb, currentColor 28%, transparent);
+         border: 3px solid currentColor; border-left: 0; border-radius: 0 10px 10px 0; }
+  .hi .bar { background: var(--signal); }
+  .hi .name { font-weight: 800; }
+  .val { font: 800 34px var(--head); white-space: nowrap; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+  <header><h1 id="title"></h1></header>
+  <div class="chart" id="chart"></div>
+  <div class="src" id="src"></div>
+  <div class="cover" id="cover"></div>
+<script>
+const D = /*DATA*/null;
+/*BASE_JS*/
+page(() => {
+  const rows = D.bars.map(b => {
+    const row = make($('chart'), 'row' + (b.highlight ? ' hi' : ''));
+    fit(make(row, 'name', esc(b.label)), 22, true);
+    const track = make(row, 'track');
+    return { b, track, bar: make(track, 'bar'), val: make(track, 'val', esc(b.text)) };
+  });
+  const full = rows[0].track.clientWidth - Math.max(...rows.map(r => r.val.offsetWidth)) - 40;
+  const max = Math.max(...D.bars.map(b => b.value));
+  rows.forEach(r => {
+    const w = full * r.b.value / max + 'px';
+    anim(r.bar, [{ width: '0px' }, { width: w }], D._grow, r.b.at, 'cubic-bezier(.3,.7,.2,1)');
+  });
+  $('src').textContent = 'Source: ' + D.source;
+  fit($('src'), 22);
+});
+</script>
+</body>
+</html>
