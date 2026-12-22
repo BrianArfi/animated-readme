@@ -71,16 +71,17 @@ def test_every_template_in_every_style(browser, tmp_path):
     jobs = []
     for name in S.TEMPLATES:
         scene = fixture(name, tmp_path)
-        data = S.scene_data({}, scene, tmp_path)
-        dur = S.seconds_for(scene, data)
-        for style in (None, *S.STYLES):
-            page = tmp_path / f'{name}-{style}.html'
-            page.write_text(S.fill(name, data, dur, style), encoding='utf-8')
-            jobs.append((f'{name} {style}', page, *S.TEMPLATES[name]['size'], dur))
+        for scheme in (None, 'dark'):
+            data = S.scene_data({}, scene, tmp_path, dark=bool(scheme))
+            dur = S.seconds_for(scene, data)
+            for style in (None, *S.STYLES):
+                page = tmp_path / f'{name}-{style}-{scheme}.html'
+                page.write_text(S.fill(name, data, dur, style, dark=bool(scheme)), encoding='utf-8')
+                jobs.append((f'{name} {style} {scheme}', page, *S.TEMPLATES[name]['size'], dur, scheme))
 
     def check(job):
-        label, page, w, h, dur = job
-        shooter = engine.Shooter(browser, page, w, h)
+        label, page, w, h, dur, scheme = job
+        shooter = engine.Shooter(browser, page, w, h, scheme=scheme)
         try:
             return [f'{label}: {line}' for line in shooter.check(engine.moments(dur))]
         finally:
@@ -88,7 +89,7 @@ def test_every_template_in_every_style(browser, tmp_path):
 
     with ThreadPoolExecutor(4) as pool:
         found = [line for lines in pool.map(check, jobs) for line in lines]
-    assert len(jobs) == len(S.TEMPLATES) * 18
+    assert len(jobs) == len(S.TEMPLATES) * 36
     assert not found, '\n'.join(found)
 
 

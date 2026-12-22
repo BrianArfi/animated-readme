@@ -29,6 +29,7 @@ html[data-dark]:not([data-style]) h1 mark,
 html[data-dark]:not([data-style]) .foot b,
 html[data-dark]:not([data-style]) .row b.t,
 html[data-dark]:not([data-style]) .card .k i,
+html[data-dark]:not([data-style]) .pill .f,
 html[data-dark]:not([data-style]) .step.hi,
 html[data-dark]:not([data-style]) .step.hi h2 { color: #072B27; }
 html[data-dark]:not([data-style]) .step.hi li { color: var(--ink); }
