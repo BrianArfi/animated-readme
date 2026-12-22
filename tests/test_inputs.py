@@ -1,8 +1,10 @@
 # python-ok: public skill, runs on strangers' machines with no build step; plugin directories reject binaries
 import json
 
+import pytest
 import scenes as S
 import template_inputs as T
+from fixtures import png
 
 
 def test_cast_file(tmp_path):
@@ -36,3 +38,24 @@ def test_input_checks():
         return ' '.join(S.problems({'scenes': [scene]}))
     assert 'lines' in said('terminal', {}) and not said('terminal', {'lines': [{'cmd': 'ls'}]})
     assert 'source' in said('numbers', {'numbers': [{'value': 1, 'label': 'a'}] * 2})
+
+
+def test_tour_and_social_checks(tmp_path):
+    shot = png(tmp_path / 'a.png', 40, 30)
+
+    def said(template, data, **out):
+        out = out or {'gif': 'x.gif'}
+        return ' '.join(S.problems({'scenes': [{'name': 'x', 'template': template, 'alt': 'a' * 60, 'data': data, **out}]}))
+
+    one = {'image': shot, 'caption': 'Press send', 'click': [50, 50]}
+    assert not said('tour', {'shots': [one]})
+    assert '0 to 100' in said('tour', {'shots': [{**one, 'click': [640, 20]}]})
+    assert '1 to 6' in said('tour', {'shots': [one] * 7})
+    with pytest.raises(ValueError, match='shot 1: no such picture .*gone.png'):
+        S.scene_data({}, {'template': 'tour', 'data': {'shots': [{**one, 'image': 'gone.png'}]}}, tmp_path)
+    card = {'title': 'parcel-kit', 'repo': 'tallyfox/parcel-kit'}
+    assert not said('social', card, still='s.png')
+    assert 'no "gif"' in said('social', card, gif='s.gif', still='s.png')
+    assert 'repo' in said('social', {'title': 'parcel-kit'}, still='s.png')
+    assert not said('terminal', {'lines': [{'cmd': 'ls'}]}, still='t.png'), 'a still alone is enough'
+    assert 'missing "gif"' in said('terminal', {'lines': [{'cmd': 'ls'}]}, seconds=4)

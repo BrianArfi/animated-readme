@@ -71,6 +71,8 @@ def wants_dark(scene, flag):
 def snippets_text(cfg, dark=False):
     out = []
     for s in cfg['scenes']:
+        if S.TEMPLATES.get(s.get('template'), {}).get('still_only'):
+            continue                       # uploaded in the repository settings, not pasted in the README
         alt = ' '.join(s['alt'].split()).replace(']', ')')
         main = s.get('gif') or s.get('webp')
         if not main:                       # GitHub does not show a video from a repo path as an image
@@ -135,7 +137,8 @@ def plan_jobs(cfg, base, work, a):
                 content = [sha(page.read_bytes()), S.local_refs(page), 'dark' if dark else '']
             w, h = int(s.get('w', w)), int(s.get('h', h))
             outputs = {f: (dark_name(s[f]) if dark else s[f]) for f in (*S.FORMATS, 'still') if s.get(f)}
-            job.update(page=page, w=w, h=h, dur=dur, fps=s.get('fps', 12), scale=s.get('scale', 1.0),
+            job.update(still_scale=S.TEMPLATES.get(t, {}).get('still_scale', 2.0), upload=S.TEMPLATES.get(t, {}).get('still_only', False),
+                       page=page, w=w, h=h, dur=dur, fps=s.get('fps', 12), scale=s.get('scale', 1.0),
                        colors=int(s.get('colors', 128)), hold=float(s.get('hold', 0.0)),
                        budget=float(a.budget or s.get('budget_mb') or cfg.get('budget_mb') or BUDGET_MB),
                        still_at=float(s.get('still_at', dur - 0.8 if S.TEMPLATES.get(t, {}).get('still_end') else dur * 0.75)), outputs=outputs, dark=dark)
@@ -185,8 +188,12 @@ def render_job(job, browser, base):
                 warnings.append(f'still over {job["budget"]:g} MB: lower "seconds" or "w"')
         rel = job['outputs'].get('still')
         if rel:
-            shooter.still((base / rel).resolve(), job['still_at'])
+            shooter.still((base / rel).resolve(), job['still_at'], job['still_scale'])
             parts.append('still ' + Path(rel).name)
+            if job['upload']:
+                mb = (base / rel).stat().st_size / 1e6
+                if mb > 1:
+                    warnings.append(f'{mb:.1f} MB, and GitHub takes at most 1 MB: use a smaller "image"')
         warnings += shooter.check(engine.moments(job['dur']))
         engine.strip(shooter, job['name'], job['dur'], base / STRIPS / (job['id'] + '.jpg'))
         captured = shooter.captured
@@ -320,6 +327,10 @@ def render(a):
                 print(f'  ! {r["name"]}: {w}')
             if len(r['warnings']) > len(shown):
                 print(f'  ! and {len(r["warnings"]) - len(shown)} more, --all to see them')
+        uploads = [rel for j, r in zip(jobs, report) if j['upload'] and not j['dark'] and 'error' not in r
+                   for rel in j['outputs'].values()]
+        for rel in uploads:
+            print(f'upload {rel} by hand: repository Settings, General, Social preview (GitHub has no API for it)')
         if sheet.is_file():
             print(f'sheet: {sheet} (look once)')
         print(f'snippets: {snippets}')

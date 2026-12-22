@@ -46,6 +46,8 @@ TEMPLATES.update({
     'compare': _spec('compare', (1600, 900)),
     'diagram': _spec('diagram', (1600, 800)),
     'code': _spec('code', (1600, 900)),
+    'tour': _spec('tour', (1600, 900)),
+    'social': _spec('social', (1280, 640), still_only=True, still_scale=1.0),
 })
 SIZES = {k: (*v['size'], v['seconds']) for k, v in TEMPLATES.items()}
 
@@ -186,7 +188,10 @@ def problems(cfg):
         t = s.get('template')
         if t not in TEMPLATES and not s.get('html'):
             out.append(f'{where}: "template" must be one of {sorted(TEMPLATES)}, or give your own "html" page')
-        if not any(s.get(f) for f in FORMATS):
+        if TEMPLATES.get(t, {}).get('still_only'):
+            if not s.get('still') or any(s.get(f) for f in FORMATS):
+                out.append(f'{where}: {t} is a still picture. Give "still": "docs/{t}.png" and no "gif".')
+        elif not any(s.get(f) for f in (*FORMATS, 'still')):
             out.append(f'{where}: missing "gif" output path (or "webp", "mp4")')
         for key in (*FORMATS, 'still'):
             if s.get(key) and str(s[key]).lower().endswith('.svg'):

@@ -517,3 +517,65 @@ def code(d, base):
             t += 0.3
     return {**d, 'lang': lang, '_lines': lines, '_mark': mark, '_turn': gone, '_wide': max(map(len, a + b)),
             '_tall': max(len(a), len(b)), '_end': round(t + 0.2, 2)}
+
+
+# ------------------------------------------------------------------ tour
+
+def picture(base, name, what):
+    """A local picture as a data URI, or a message that says which one is missing."""
+    import scenes  # imported here: scenes imports this module
+    path = Path(base) / str(name)
+    if not path.is_file():
+        raise ValueError(f'{what}: no such picture {path}. Fix "image" (the path starts at the config folder).')
+    if path.suffix.lower() not in ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'):
+        raise ValueError(f'{what}: {path.name} is not a picture. Use png, jpg or webp.')
+    return scenes.data_uri(path)
+
+
+def check_tour(d):
+    shots = d.get('shots')
+    if not isinstance(shots, list) or not 1 <= len(shots) <= 6:
+        return ['tour needs "shots": 1 to 6 of {"image": ..., "click": [x%, y%], "caption": ...}']
+    out = []
+    for i, s in enumerate(shots, 1):
+        if not isinstance(s, dict) or not s.get('image') or not s.get('caption'):
+            out.append(f'shot {i}: needs "image" and "caption"')
+            continue
+        click = s.get('click')
+        if click is not None:
+            ok = (isinstance(click, list) and len(click) == 2
+                  and all(isinstance(v, (int, float)) and 0 <= v <= 100 for v in click))
+            if not ok:
+                out.append(f'shot {i}: "click" is [x, y] in percent of the picture, 0 to 100, got {click!r}')
+        zoom = s.get('zoom')
+        if zoom is not None and not (isinstance(zoom, (int, float)) and 1 <= zoom <= 3):
+            out.append(f'shot {i}: "zoom" is a number from 1 (none) to 3, got {zoom!r}')
+    return out
+
+
+def tour(d, base):
+    shots, t = [], 0.0
+    for i, s in enumerate(d['shots'], 1):
+        click = s.get('click')
+        shots.append({**s, 'image': picture(base, s['image'], f'shot {i}'), 'at': round(t, 2),
+                      'zoom': s.get('zoom', 1.6) if click else 1})
+        end = t + (2.0 if click else 0.4)  # when the last thing of this shot has moved
+        t += 3.6 if click else 2.6
+    return {**d, 'shots': shots, '_end': round(end, 2)}
+
+
+# ------------------------------------------------------------------ social
+
+def check_social(d):
+    out = [f'social needs "{k}"' for k in ('title', 'repo') if not d.get(k)]
+    for key, limit in (('title', 70), ('line', 110), ('repo', 60), ('prompt', 60)):
+        if len(str(d.get(key) or '')) > limit:
+            out.append(f'social "{key}" holds {limit} characters. Make it shorter.')
+    return out
+
+
+def social(d, base):
+    out = {**d, '_end': 0}
+    if d.get('image'):
+        out['image'] = picture(base, d['image'], 'social')
+    return out

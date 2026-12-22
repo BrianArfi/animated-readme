@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tour</title>
+<!-- Scene template: tour. One screenshot per step: a ring on the click, a calm zoom to it, a caption. -->
+<style>
+/*BASE_CSS*/
+  html, body { height: 900px; }
+  .shot, .hold, .cap, .in { position: absolute; inset: 0; }
+  .frame { position: absolute; overflow: hidden; border: 3px solid var(--ink); border-radius: 14px;
+           box-shadow: 8px 8px 0 color-mix(in srgb, var(--ink) 30%, transparent); background: var(--surface); }
+  .view { position: relative; transform-origin: 0 0; }
+  .view img { display: block; width: 100%; height: 100%; }
+  .ring { position: absolute; border-radius: 50%; border-style: solid; border-color: var(--signal); }
+  .caps { position: absolute; left: 48px; right: 48px; bottom: 28px; height: 92px; }
+  .cap .in { display: flex; align-items: center; justify-content: center; gap: 24px; }
+  .num { flex: none; font: 800 28px var(--mono); background: var(--signal); color: var(--on-signal);
+         border-radius: 40px; padding: 8px 22px; }
+  .text { font: 700 36px/1.2 var(--head); max-width: 1330px; max-height: 88px; overflow: hidden; }
+</style>
+</head>
+<body>
+  <header id="head"><h1 id="title"></h1></header>
+  <div id="stage"></div>
+  <div class="caps" id="caps"></div>
+  <div class="cover" id="cover"></div>
+<script>
+const D = /*DATA*/null;
+/*BASE_JS*/
+// Made here, not in build(), so the pictures are decoded before the first frame.
+const pictures = D.shots.map(s => { const i = new Image(); i.src = s.image; i.alt = ''; return i; });
+page(() => {
+  const top = D.title ? 128 : 40, W = 1504, H = 900 - top - 152, calm = 'cubic-bezier(.45,0,.25,1)';
+  if (!D.title) $('head').remove();
+  D.shots.forEach((s, i) => {
+    const img = pictures[i];
+    const k = Math.min(W / img.naturalWidth, H / img.naturalHeight);
+    const w = img.naturalWidth * k, h = img.naturalHeight * k, next = D.shots[i + 1];
+    // Outer layer fades out, inner layer fades in: each is one short animation, so held frames are equal.
+    const layer = (parent, cls) => {
+      const out = make(parent, cls), inner = make(out, 'in');
+      if (i) anim(inner, [{ opacity: 0 }, { opacity: 1 }], 0.4, s.at, 'linear');
+      if (next) anim(out, [{ opacity: 1 }, { opacity: 0 }], 0.4, next.at, 'linear');
+      return inner;
+    };
+    const frame = make(layer($('stage'), 'shot'), 'frame');
+    frame.style.cssText = `left:${48 + (W - w) / 2 - 3}px;top:${top + (H - h) / 2 - 3}px;width:${w + 6}px;height:${h + 6}px`;
+    const view = make(frame, 'view');
+    view.style.cssText = `width:${w}px;height:${h}px`;
+    view.appendChild(img);
+    if (s.click) {
+      const z = s.zoom, x = w * s.click[0] / 100, y = h * s.click[1] / 100;
+      const inside = (to, size) => Math.min(0, Math.max(size - size * z, to));
+      const ring = (d, b) => {
+        const e = make(view, 'ring');
+        e.style.cssText = `left:${x - d / 2}px;top:${y - d / 2}px;width:${d}px;height:${d}px;border-width:${b}px;` +
+          `box-shadow:0 0 0 ${3 / z}px var(--ink), inset 0 0 0 ${3 / z}px var(--ink)`;
+        return e;
+      };
+      anim(ring(84 / z, 7 / z), [{ opacity: 0, transform: 'scale(1.8)' }, { opacity: 1, transform: 'none' }], 0.4, s.at + 0.6);
+      anim(view, [{ transform: 'translate(0px,0px) scale(1)' },
+        { transform: `translate(${inside(w / 2 - x * z, w)}px,${inside(h / 2 - y * z, h)}px) scale(${z})` }], 0.9, s.at + 1.0, calm);
+      const ripple = ring(84 / z, 4 / z);
+      ripple.style.opacity = 0;
+      ripple.animate([{ opacity: 0.9, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(2)' }],
+        { duration: 600, delay: (s.at + 1.4) * 1000 });
+    }
+    const cap = layer($('caps'), 'cap');
+    make(cap, 'num', (i + 1) + ' / ' + D.shots.length);
+    fit(make(cap, 'text', esc(s.caption)), 24, true);
+  });
+});
+</script>
+</body>
+</html>

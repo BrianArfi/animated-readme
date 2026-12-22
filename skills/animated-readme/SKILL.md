@@ -47,6 +47,8 @@ contact sheet, `readme-sheet.png`. Look at the sheet once.
 | `compare` | yes, no, partly or text per row | `title` `columns[]` `rows[{label,cells}]` `highlight` `source` |
 | `diagram` | 3 to 8 boxes, a dot walks the arrows | `title` `nodes[{id,label,note,lane}]` `edges[[from,to,label]]` `path[]` |
 | `code` | a block before and after | `title` `before` `after` (or `_file`) `lang` `file` |
+| `tour` | screenshots: click ring, zoom, caption | `title` `shots[{image,click[x%,y%],zoom,caption}]` |
+| `social` | 1280x640 PNG, `still` only, no `gif` | `title` `line` `repo` `image` or `prompt` |
 
 `theme` (paper, field, ink, signal, warn) wins over the style: keep it only for brand colours.
 5. **Render** (fast path). Fix each `!` warning by shortening copy, not by shrinking a template.

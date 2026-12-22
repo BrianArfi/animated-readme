@@ -1,6 +1,8 @@
 # python-ok: public skill, runs on strangers' machines with no build step; plugin directories reject binaries
 """One made-up scene per template. The three first templates come from this repo's own config."""
 import json
+import struct
+import zlib
 from pathlib import Path
 
 from conftest import example
@@ -45,9 +47,40 @@ DATA = {
 }
 
 
+def png(path, w=800, h=500):
+    """A made-up screenshot: a header bar, a side bar and a button near (70%, 60%)."""
+    def pixel(x, y):
+        if y < 60:
+            return (20, 70, 62)
+        if x < 180:
+            return (210, 220, 214)
+        if 500 <= x < 640 and 275 <= y < 325:
+            return (232, 120, 60)
+        return (250, 250, 247) if (y // 40) % 2 else (238, 240, 236)
+
+    raw = b''.join(b'\0' + bytes(c for x in range(w) for c in pixel(x, y)) for y in range(h))
+    chunk = lambda kind, data: struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+    path.write_bytes(b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0))
+                     + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+    return path.name
+
+
+def _tour(tmp):
+    shot = png(tmp / 'screen.png')
+    return {'title': 'Send the first parcel', 'shots': [
+        {'image': shot, 'click': [70, 60], 'caption': 'Press the orange button to start'},
+        {'image': shot, 'click': [8, 30], 'zoom': 2, 'caption': 'Pick a folder in the side bar'},
+        {'image': shot, 'caption': 'The list of parcels, newest first'}]}
+
+
+DATA['tour'] = _tour
+DATA['social'] = lambda tmp: {'title': 'parcel-kit: ship notes in one command', 'repo': 'tallyfox/parcel-kit',
+    'line': 'Builds, tests and writes the release notes from your own commits.', 'prompt': 'parcel-kit ship'}
+
+
 def fixture(name, tmp_path):
     """A fresh scene of a template, its input files written into tmp_path."""
     if name not in DATA:
         return example(name)
-    return {'name': name, 'template': name, 'gif': f'out/{name}.gif', 'alt': ALT,
-            'data': DATA[name](Path(tmp_path))}
+    out = {'still': f'out/{name}.png'} if name == 'social' else {'gif': f'out/{name}.gif'}
+    return {'name': name, 'template': name, **out, 'alt': ALT, 'data': DATA[name](Path(tmp_path))}
