@@ -24,6 +24,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import scenes as S  # noqa: E402
+import facts  # noqa: E402
+import lint  # noqa: E402
+import init  # noqa: E402
 
 __version__ = '1.0.0'
 BUDGET_MB = 4.0
@@ -362,6 +365,9 @@ def parser():
     p.add_argument('--dark', action='store_true')
     p.add_argument('--json', action='store_true')
     p.set_defaults(run=snippets)
+    facts.register(sub)
+    lint.register(sub)
+    init.register(sub)
     return ap
 
 
