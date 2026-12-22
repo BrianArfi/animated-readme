@@ -17,6 +17,8 @@ import mimetypes
 import re
 from pathlib import Path
 
+import template_inputs as T
+
 SKILL = Path(__file__).resolve().parent.parent
 TEMPLATE_DIR = SKILL / 'assets' / 'templates'
 FONT_DIR = SKILL / 'assets' / 'fonts'
@@ -29,6 +31,18 @@ TEMPLATES = {
                               ('after', 'before-after needs "before" cards and "after" outcomes')]},
     'how-it-works': {'size': (1200, 660), 'seconds': 12, 'need': [('steps', 'how-it-works needs "steps"')]},
 }
+
+
+def _spec(name, size, **more):
+    """A 1600 px template whose input check and schedule live in template_inputs.py."""
+    return {'size': size, 'seconds': 9, 'need': [], 'still_end': True, 'check': getattr(T, 'check_' + name),
+            'prepare': getattr(T, name), 'seconds_from': T.seconds, **more}
+
+
+TEMPLATES.update({
+    'terminal': _spec('terminal', (1600, 900)),
+    'numbers': _spec('numbers', (1600, 700)),
+})
 SIZES = {k: (*v['size'], v['seconds']) for k, v in TEMPLATES.items()}
 
 STYLES = {  # key: display name. Same keys as the shared style gallery.
@@ -186,6 +200,9 @@ def problems(cfg):
             v = s.get(key)
             if v is not None and (not isinstance(v, (int, float)) or v <= 0):
                 out.append(f'{where}: "{key}" must be a number above 0')
+        check = TEMPLATES.get(t, {}).get('check')
+        if check:
+            out += [f'{where}: {message}' for message in check(d)]
         text = json.dumps(d, ensure_ascii=False)
         dash = chr(0x2014)
         if dash in text or dash in alt:
@@ -201,6 +218,9 @@ def fill(template, data, dur, style=None, dark=False, lang=None):
     payload['_dur'] = dur
     js = json.dumps(payload, ensure_ascii=False).replace('</', '<\\/')
     assert '/*DATA*/null' in html, f'{template}.html has no /*DATA*/ slot'
+    for slot, name in (('/*BASE_CSS*/', 'base.css'), ('/*BASE_JS*/', 'base.js')):
+        if slot in html:
+            html = html.replace(slot, (TEMPLATE_DIR / name).read_text(encoding='utf-8'), 1)
     head = f'<style id="fonts">\n{font_css()}\n</style>\n'
     if style:
         assert style in STYLES, f'unknown style {style!r}'

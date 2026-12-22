@@ -135,7 +135,7 @@ def plan_jobs(cfg, base, work, a):
             job.update(page=page, w=w, h=h, dur=dur, fps=s.get('fps', 12), scale=s.get('scale', 1.0),
                        colors=int(s.get('colors', 128)), hold=float(s.get('hold', 0.0)),
                        budget=float(a.budget or s.get('budget_mb') or cfg.get('budget_mb') or BUDGET_MB),
-                       still_at=float(s.get('still_at', dur * 0.75)), outputs=outputs, dark=dark)
+                       still_at=float(s.get('still_at', dur - 0.8 if S.TEMPLATES.get(t, {}).get('still_end') else dur * 0.75)), outputs=outputs, dark=dark)
             job['key'] = sha(json.dumps([stamp, content, w, h, dur, job['fps'], job['scale'], job['colors'],
                                          job['hold'], job['budget'], job['still_at'], outputs, encoder],
                                         sort_keys=True).encode('utf-8'))

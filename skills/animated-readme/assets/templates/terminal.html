@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Terminal session</title>
+<!-- Scene template: terminal. The rows and their times come from template_inputs.terminal. -->
+<style>
+/*BASE_CSS*/
+  html, body { height: 900px; }
+  .term { position: absolute; left: 48px; right: 48px; top: 132px; bottom: 40px; background: var(--ink); color: #E6EDF3;
+          border: 3px solid var(--ink); border-radius: 16px; box-shadow: 6px 6px 0 var(--field); overflow: hidden; }
+  .term .chrome { height: 54px; background: #0A3833; display: flex; align-items: center; gap: 10px; padding: 0 20px; }
+  .term .chrome i { width: 15px; height: 15px; border-radius: 50%; background: #2C5C55; }
+  .term .chrome span { margin-left: 12px; color: #B4CBC4; font: 500 22px var(--mono); white-space: nowrap; }
+  .term .s { padding: 22px 30px; font: 400 27px/1.52 var(--mono); }
+  .term .s div { height: 1.52em; white-space: pre; }
+  .term .p { color: var(--signal); }
+  .term .typed { color: #fff; }
+  .term b { font-weight: 700; }
+  .term .cur { display: inline-block; width: .52em; height: 1.08em; background: var(--signal); vertical-align: -.18em; }
+</style>
+</head>
+<body>
+  <header><h1 id="title"></h1></header>
+  <div class="term"><div class="chrome"><i></i><i></i><i></i><span id="app"></span></div><div class="s" id="s"></div></div>
+  <div class="cover" id="cover"></div>
+<script>
+const D = /*DATA*/null;
+/*BASE_JS*/
+let shownRows = 15;
+page(() => {
+  $('app').textContent = D.app || 'terminal';
+  // A short session gets bigger type: the longest row and the number of rows decide.
+  let wide = 1, tall = 1;
+  D._ops.forEach(o => { if (o.clear) return; tall = Math.max(tall, o.r + 1); wide = Math.max(wide, o.s.reduce((a, s) => a + s[0].length, 1)); });
+  const px = Math.max(27, Math.min(40, Math.floor(1430 / (wide * 0.62)), Math.floor(640 / (tall * 1.52))));
+  $('s').style.fontSize = px + 'px';
+  shownRows = Math.floor(645 / (px * 1.52));
+}, t => {
+  let rows = new Map(), last = -1, typed = 0, typing = null;
+  D._ops.forEach((o, i) => {
+    if (o.t > t) return;
+    last = i;
+    if (o.clear) { rows = new Map(); return; }
+    let left = Infinity;
+    if (o.d && t < o.t + o.d) {
+      const n = o.s.reduce((a, s) => a + (s[1] === 'c' ? s[0].length : 0), 0);
+      left = typed = Math.floor(n * (t - o.t) / o.d);
+      typing = o.r;
+    }
+    let html = '';
+    for (const [text, color, bold] of o.s) {
+      let part = text;
+      if (color === 'c') { part = text.slice(0, left === Infinity ? undefined : left); if (left !== Infinity) left -= part.length; }
+      const tag = bold ? 'b' : 'span';
+      const look = color === 'p' ? ' class="p"' : color === 'c' ? ' class="typed"' : color ? ` style="color:${color}"` : '';
+      html += `<${tag}${look}>${esc(part)}</${tag}>`;
+    }
+    rows.set(o.r, html + (typing === o.r && left !== Infinity ? '<span class="cur"></span>' : ''));
+  });
+  const keys = [...rows.keys()].sort((a, b) => a - b).slice(-shownRows);
+  $('s').innerHTML = keys.map(k => `<div>${rows.get(k)}</div>`).join('');
+  return last + '.' + typed;
+});
+</script>
+</body>
+</html>

@@ -2,6 +2,7 @@
 import base64
 
 from conftest import engine, example
+from fixtures import fixture
 import gifread
 import scenes as S
 
@@ -69,7 +70,7 @@ def test_every_template_in_every_style(browser, tmp_path):
     from concurrent.futures import ThreadPoolExecutor
     jobs = []
     for name in S.TEMPLATES:
-        scene = example(name)
+        scene = fixture(name, tmp_path)
         data = S.scene_data({}, scene, tmp_path)
         dur = S.seconds_for(scene, data)
         for style in (None, *S.STYLES):
@@ -87,7 +88,7 @@ def test_every_template_in_every_style(browser, tmp_path):
 
     with ThreadPoolExecutor(4) as pool:
         found = [line for lines in pool.map(check, jobs) for line in lines]
-    assert len(jobs) == 3 * 18
+    assert len(jobs) == len(S.TEMPLATES) * 18
     assert not found, '\n'.join(found)
 
 

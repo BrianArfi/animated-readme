@@ -1,0 +1,16 @@
+/* Shared by the 1600 px templates (BASE_CSS slot, filled by scenes.fill). Skins and dark.css
+   come after and win. Nothing here is under 22 px. */
+:root { --paper: #F1F3EE; --field: #0D453E; --ink: #072B27; --signal: #C8F751; --warn: #F2A65A;
+        --surface: #fff; --muted: #4C605A; --on-signal: #072B27;
+        --head: "Archivo", Arial, sans-serif; --body: "Inter", "Segoe UI", sans-serif;
+        --mono: "JetBrains Mono", Consolas, monospace; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1600px; overflow: hidden; }
+body { background: var(--paper); color: var(--ink); font-family: var(--body); position: relative; }
+header { position: absolute; left: 48px; right: 48px; top: 28px; height: 84px; display: flex; align-items: center; }
+header h1 { font: 900 52px/1.2 var(--head); letter-spacing: -.02em; word-spacing: .08em; white-space: nowrap; }
+.src { position: absolute; left: 48px; right: 48px; bottom: 24px; font: 500 24px/1.3 var(--mono); color: var(--muted);
+       white-space: nowrap; }
+.card { --f: var(--c3); background: var(--surface); border: 3px solid var(--ink); border-radius: 16px;
+        box-shadow: 6px 6px 0 var(--ink); }
+.cover { position: absolute; inset: 0; background: var(--paper); z-index: 9; opacity: 0; }

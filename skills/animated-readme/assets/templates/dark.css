@@ -2,7 +2,7 @@
    palette, so engine.py turns a light skin dark instead (see SETUP there). */
 html[data-dark]:not([data-style]) {
   color-scheme: dark;
-  --paper: #0E1614; --ink: #E4EEE9; --field: #4FA890; --surface: #18231F; --deep: #06100D; --line: #3A4B45;
+  --paper: #0E1614; --ink: #E4EEE9; --field: #4FA890; --muted: #9DB7AF; --surface: #18231F; --deep: #06100D; --line: #3A4B45;
 }
 html[data-dark]:not([data-style]) .sub { color: #B7CCC4; }
 html[data-dark]:not([data-style]) .term { background: var(--deep); border-color: var(--line); }
@@ -33,3 +33,4 @@ html[data-dark]:not([data-style]) .step.hi h2 { color: #072B27; }
 html[data-dark]:not([data-style]) .step.hi li { color: var(--ink); }
 html[data-dark]:not([data-style]) .step .n,
 html[data-dark]:not([data-style]) .step.hi .n { background: var(--deep); color: var(--signal); }
+html[data-dark]:not([data-style]) .term .chrome span { color: #B4CBC4; }
