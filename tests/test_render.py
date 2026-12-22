@@ -1,95 +1,179 @@
-#!/usr/bin/env python3
-"""The kit's own check: the example config validates, styles are validated and injected, and one
-scene renders to a looping GIF, plain and with a style.
-
-Usage: python tests/test_render.py
-Needs Playwright with Chromium. Uses ffmpeg when it is on PATH, otherwise Pillow.
-"""
+# python-ok: public skill, runs on strangers' machines with no build step; plugin directories reject binaries
 import json
 import re
+import shutil
 import subprocess
 import sys
-import tempfile
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+import pytest
+
+from conftest import EXAMPLE, SKILL, example, small
+import gifread
+import readme
+import scenes as S
+
+SCRIPTS = SKILL / 'scripts'
+needs_ffmpeg = pytest.mark.skipif(shutil.which('ffmpeg') is None, reason='ffmpeg is not on PATH')
 
 
-def main():
-    cfg = json.loads((ROOT / 'readme-scenes.json').read_text(encoding='utf-8'))
-    sys.path.insert(0, str(ROOT / 'scripts'))
-    import render
-    assert render.problems(cfg) == [], render.problems(cfg)
+def project(path, scenes, **top):
+    path.mkdir(parents=True, exist_ok=True)
+    (path / 'readme-scenes.json').write_text(json.dumps({**top, 'scenes': scenes}), encoding='utf-8')
+    return path
 
+
+def render(path, capsys, *args):
+    code = readme.main(['render', '--config', str(path / 'readme-scenes.json'), '--json', *args])
+    out = capsys.readouterr()
+    assert code == 0, out.out + out.err
+    return json.loads(out.out)
+
+
+def test_config_checks():
+    assert S.problems(EXAMPLE) == []
     bad = {'scenes': [{'name': 'x', 'template': 'hero', 'gif': 'x.gif', 'alt': 'short', 'data': {}}]}
-    found = render.problems(bad)
+    found = S.problems(bad)
     assert any('alt' in p for p in found) and any('title' in p for p in found), found
-
-    # Styles: unknown keys are caught, with the valid keys listed, at the top level and per scene.
-    scene0 = cfg['scenes'][0]
-    found = render.problems({**cfg, 'style': 'neon-unicorn'})
+    found = S.problems({**EXAMPLE, 'style': 'neon-unicorn'})
     assert any('neon-unicorn' in p and 'pixel' in p for p in found), found
-    found = render.problems({'scenes': [dict(scene0, style='nope')]})
+    found = S.problems({'scenes': [dict(EXAMPLE['scenes'][0], style='nope')]})
     assert any('scenes[0]' in p and 'nope' in p for p in found), found
     for ok in ('pixel', 'none', None):
-        assert render.problems({**cfg, 'style': ok}) == [], ok
-    assert len(render.STYLES) == 17
-    css = (ROOT / 'templates' / 'skins.css').read_text(encoding='utf-8')
-    blocks = set(re.findall(r'html\[data-style="([a-z]+)"\]\s*\{', css))
-    assert blocks == set(render.STYLES), (blocks ^ set(render.STYLES))
+        assert S.problems({**EXAMPLE, 'style': ok}) == [], ok
 
-    # No style: the filled page is exactly what the templates produced before skins existed.
-    for s in cfg['scenes']:
-        t, data = s['template'], dict(s['data'])
-        dur = float(s.get('seconds', render.SIZES[t][2]))
-        raw = (ROOT / 'templates' / f'{t}.html').read_text(encoding='utf-8')
-        payload = dict(data)
-        payload['_dur'] = dur
-        js = json.dumps(payload, ensure_ascii=False).replace('</', '<\\/')
-        reference = raw.replace('/*DATA*/null', js)
-        assert render.fill(t, data, dur) == reference, f'{t}: default output changed'
-        assert render.fill(t, data, dur, None) == reference
-        assert 'data-style' not in reference and 'id="skin"' not in reference
-        # With a style: skin CSS goes last in <head>, data-style is set, the page body is untouched.
-        styled = render.fill(t, data, dur, 'terminal')
+
+def test_styles():
+    assert len(S.STYLES) == 17
+    css = S.SKINS.read_text(encoding='utf-8')
+    assert set(re.findall(r'html\[data-style="([a-z]+)"\]\s*\{', css)) == set(S.STYLES)
+    scene = EXAMPLE['scenes'][0]
+    cfg = {'style': 'pixel', 'scenes': [scene, dict(scene, style='none'), dict(scene, style='clay')]}
+    assert [S.pick_style(cfg, s) for s in cfg['scenes']] == ['pixel', None, 'clay']
+
+
+def test_fill():
+    for s in EXAMPLE['scenes']:
+        plain = S.fill(s['template'], s['data'], 9)
+        assert 'data-style' not in plain and 'id="skin"' not in plain
+        styled = S.fill(s['template'], s['data'], 9, 'terminal')
         assert '<html data-style="terminal"' in styled and styled.count('<style id="skin">') == 1
-        assert styled.index('<style id="skin">') > styled.index('</style>') and styled.index('</head>') > styled.index('id="skin-js"')
-        assert styled.split('</head>', 1)[1] == reference.split('</head>', 1)[1]
-
-    # A style applied from the config, and per-scene override and opt-out.
-    two = {'style': 'pixel', 'scenes': [dict(scene0), dict(scene0, name='b', style='none'), dict(scene0, name='c', style='clay')]}
-    assert [render.pick_style(two, x) for x in two['scenes']] == ['pixel', None, 'clay']
-
-    with tempfile.TemporaryDirectory() as d:
-        scene = dict(cfg['scenes'][2])
-        scene['gif'] = 'out.gif'
-        scene['seconds'] = 3
-        scene['fps'] = 6
-        scene.pop('still', None)
-        test_cfg = Path(d) / 'readme-scenes.json'
-        test_cfg.write_text(json.dumps({'scenes': [scene]}), encoding='utf-8')
-        subprocess.run([sys.executable, str(ROOT / 'scripts' / 'render.py'), '--config', str(test_cfg)], check=True)
-        gif = Path(d) / 'out.gif'
-        head = gif.read_bytes()[:6]
-        assert head in (b'GIF89a', b'GIF87a'), head
-        assert gif.stat().st_size > 10_000, gif.stat().st_size
-        assert (Path(d) / 'readme-snippets.md').exists()
-
-        # The same scene with a style (pixel: stepped motion, dark) renders to a valid GIF too.
-        styled_scene = dict(scene, gif='styled.gif', name='styled', style='pixel')
-        styled_cfg = Path(d) / 'styled-scenes.json'
-        styled_cfg.write_text(json.dumps({'scenes': [styled_scene]}), encoding='utf-8')
-        subprocess.run([sys.executable, str(ROOT / 'scripts' / 'render.py'), '--config', str(styled_cfg)], check=True)
-        sgif = Path(d) / 'styled.gif'
-        assert sgif.read_bytes()[:6] in (b'GIF89a', b'GIF87a')
-        assert sgif.stat().st_size > 10_000, sgif.stat().st_size
-        assert sgif.read_bytes() != gif.read_bytes(), 'style changed nothing'
-
-    listing = subprocess.run([sys.executable, str(ROOT / 'scripts' / 'render.py'), '--list-styles'],
-                             check=True, capture_output=True, text=True).stdout
-    assert all(k in listing for k in render.STYLES), listing
-    print('OK: config valid, bad config and bad style caught, default output unchanged, one scene rendered plain and styled.')
+        assert styled.split('</head>', 1)[1] == plain.split('</head>', 1)[1]
+    assert '</head> stays' in S.fill('hero', {'title': '</head> stays'}, 9).replace('<\\/', '</')
 
 
-if __name__ == '__main__':
-    main()
+def test_headline_spacing():
+    for f in (S.TEMPLATE_DIR).glob('*.[hc]*'):
+        for value in re.findall(r'(?:--h1-ls:|h1 \{[^}\n]*letter-spacing:|--h1-ls,)\s*-(\.\d+)em', f.read_text(encoding='utf-8')):
+            assert float(value) <= 0.02, (f.name, value)
+
+
+def test_command_line(tmp_path):
+    def run(*args):
+        return subprocess.run([sys.executable, *args], capture_output=True, text=True, encoding='utf-8',
+                              cwd=tmp_path, timeout=60)
+    assert run(str(SCRIPTS / 'readme.py'), '--version').stdout.strip() == readme.__version__
+    for script in (['readme.py', 'render'], ['render.py']):
+        got = run(str(SCRIPTS / script[0]), *script[1:], '--list-styles')
+        assert got.returncode == 0 and all(k in got.stdout for k in S.STYLES), got.stderr
+    got = run(str(SCRIPTS / 'readme.py'), 'render')
+    assert got.returncode == 1 and 'readme-scenes.json' in got.stderr and 'Traceback' not in got.stderr
+
+
+def test_cache_hit_and_miss(tmp_path, capsys):
+    a, b = small(), small('before-after')
+    path = project(tmp_path, [a, b])
+    first = render(path, capsys)
+    assert [r['skipped'] for r in first['scenes']] == [False, False]
+    assert (path / 'readme-sheet.png').is_file() and (path / 'readme-snippets.md').is_file()
+    assert [r['skipped'] for r in render(path, capsys)['scenes']] == [True, True]
+    a['data']['title'] = 'How it really works'
+    project(path, [a, b])
+    assert [r['skipped'] for r in render(path, capsys)['scenes']] == [False, True]
+    (path / b['gif']).write_bytes(b'touched')
+    assert [r['skipped'] for r in render(path, capsys)['scenes']] == [True, False]
+
+
+def test_two_renders_give_the_same_bytes(tmp_path, capsys):
+    scenes = [small(), small('hero', seconds=4)]
+    one, two = project(tmp_path / '1', scenes), project(tmp_path / '2', scenes)
+    render(one, capsys)
+    render(two, capsys)
+    for s in scenes:
+        assert (one / s['gif']).read_bytes() == (two / s['gif']).read_bytes(), s['name']
+    got = gifread.read(one / scenes[0]['gif'])
+    assert got['size'] == (1200, 660) and got['loop'] == 0 and sum(got['delays']) == 200
+
+
+def test_style_dark_and_language(tmp_path, capsys):
+    scene = small()
+    lang = {'id': {'how-it-works': {'title': 'Cara kerjanya'}}}
+    path = project(tmp_path, [scene], lang=lang)
+    render(path, capsys, '--dark')
+    light = (path / scene['gif']).read_bytes()
+    dark = path / 'out' / 'how-it-works-dark.gif'
+    assert dark.read_bytes() != light
+    corner = gifread.read(dark, pixels=True)['frames'][0][:3]
+    assert sum(corner) < 200, corner
+    assert '<picture>' in (path / 'readme-snippets.md').read_text(encoding='utf-8')
+    render(path, capsys, '--lang', 'id')
+    assert (path / 'out' / 'id' / 'how-it-works.gif').read_bytes() != light
+    assert (path / 'readme-snippets.id.md').is_file()
+    project(path, [dict(scene, style='pixel')])
+    render(path, capsys)
+    assert (path / scene['gif']).read_bytes() != light
+
+
+def test_size_budget(tmp_path, capsys):
+    path = project(tmp_path, [small()])
+    line = render(path, capsys, '--budget', '0.01')['scenes'][0]
+    assert '64 colors' in line['line'] and 'px wide' in line['line'], line
+    assert any('still over' in w for w in line['warnings']), line
+    assert gifread.read(path / 'out' / 'how-it-works.gif')['size'][0] < 1200
+
+
+PAGE = """<!doctype html><meta charset="utf-8"><body style="margin:0;background:#fff">
+<div id="d" style="width:40px;height:40px;background:#c00"></div><img src="dot.svg" width="20">
+<script>document.getElementById('d').animate([{marginLeft:'0px'},{marginLeft:'200px'}],
+{duration:1000,fill:'both'})</script>"""
+
+
+def custom(path, **over):
+    path.mkdir(parents=True, exist_ok=True)
+    (path / 'page.html').write_text(PAGE, encoding='utf-8')
+    (path / 'dot.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9">'
+                                  '<rect width="9" height="9"/></svg>', encoding='utf-8')
+    return dict({'name': 'mine', 'html': 'page.html', 'gif': 'mine.gif', 'w': 320, 'h': 120,
+                 'seconds': 1, 'fps': 6, 'alt': 'A red square slides from the left edge to the middle.'}, **over)
+
+
+def test_custom_page(tmp_path, capsys):
+    path = project(tmp_path, [custom(tmp_path)])
+    assert render(path, capsys)['scenes'][0]['warnings'] == []
+    got = gifread.read(path / 'mine.gif')
+    assert got['size'] == (320, 120) and len(got['delays']) == 6
+    (path / 'dot.svg').write_text('<svg xmlns="http://www.w3.org/2000/svg"/>', encoding='utf-8')
+    assert render(path, capsys)['scenes'][0]['skipped'] is False
+
+
+def test_record_html(tmp_path):
+    custom(tmp_path)
+
+    def run(*args):
+        got = subprocess.run([sys.executable, str(SCRIPTS / 'record_html.py'), 'page.html', *args,
+                              '--w', '320', '--h', '120', '--dur', '1', '--fps', '6'],
+                             capture_output=True, text=True, encoding='utf-8', cwd=tmp_path, timeout=90)
+        assert got.returncode == 0, got.stdout + got.stderr
+    run('rec.gif')
+    assert gifread.read(tmp_path / 'rec.gif')['size'] == (320, 120)
+    run('rec.png')
+    assert (tmp_path / 'rec.png').read_bytes()[:8] == b'\x89PNG\r\n\x1a\n'
+
+
+@needs_ffmpeg
+def test_webp_mp4_and_ffmpeg_gif(tmp_path, capsys):
+    scene = custom(tmp_path, webp='mine.webp', mp4='mine.mp4')
+    path = project(tmp_path, [scene])
+    render(path, capsys, '--encoder', 'ffmpeg')
+    assert (path / 'mine.webp').read_bytes()[8:12] == b'WEBP'
+    assert (path / 'mine.mp4').read_bytes()[4:8] == b'ftyp'
+    assert gifread.read(path / 'mine.gif')['loop'] == 0

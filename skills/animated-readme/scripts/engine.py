@@ -111,6 +111,10 @@ CHECK = r"""
     const layers = [];
     for (let e = el; e; e = e.parentElement) {
       const s = getComputedStyle(e);
+      // A ::before drawn behind the content covers the element's own background (framed cards).
+      const under = getComputedStyle(e, '::before');
+      const u = under.content !== 'none' && under.position === 'absolute' && +under.zIndex < 0 && under.backgroundImage === 'none' && rgba(under.backgroundColor);
+      if (u && u[3] > 0) { layers.push(u); if (u[3] >= 1) break; }
       if (s.backgroundImage !== 'none') return null;
       const c = rgba(s.backgroundColor);
       if (!c) return null;
