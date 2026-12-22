@@ -7,6 +7,7 @@ import init
 import lint
 import readme
 import scenes
+from fixtures import png
 from projects import PROJECTS, make
 
 KINDS = {'node': 'cli', 'python': 'cli', 'rust': 'cli', 'skill': 'skill'}
@@ -40,11 +41,59 @@ def test_every_type_and_style(tmp_path, kind):
     assert all(s['template'] in scenes.TEMPLATES for s in cfg['scenes'])
 
 
-def test_new_templates_are_used_when_they_exist(monkeypatch):
-    for name in ('terminal', 'social', 'numbers'):
-        monkeypatch.setitem(scenes.TEMPLATES, name, {'size': (10, 10), 'seconds': 1, 'need': []})
-    assert init.scene_names('cli') == ['hero', 'terminal', 'how-it-works', 'social']
-    assert init.scene_names('service') == ['hero', 'how-it-works', 'numbers', 'social']
+SCENES = {
+    'cli': ['hero', 'terminal', 'how-it-works', 'social'],
+    'library': ['hero', 'code', 'how-it-works', 'social'],
+    'app': ['hero', 'tour', 'compare', 'social'],
+    'service': ['hero', 'diagram', 'numbers', 'social'],
+    'skill': ['hero', 'before-after', 'how-it-works', 'social'],
+    'course': ['hero', 'how-it-works', 'numbers', 'social'],
+    'template': ['hero', 'tour', 'before-after', 'social'],
+}
+
+
+def fill(value, shot, key=None):
+    """Every TODO replaced by a sample value of the right kind."""
+    if isinstance(value, dict):
+        return {k: fill(v, shot, k) for k, v in value.items()}
+    if isinstance(value, list):
+        return [fill(v, shot, key) for v in value]
+    if not isinstance(value, str) or 'TODO' not in value:
+        return value
+    if key == 'value':
+        return 12
+    if key == 'image':
+        return shot
+    if key == 'alt':
+        return 'A made-up picture that shows the project from its first step to its last one.'
+    return 'sample text'
+
+
+@pytest.mark.parametrize('kind', init.TYPES)
+def test_filled_config_is_accepted(tmp_path, kind):
+    make(tmp_path, PROJECTS['node'])
+    assert readme.main(['init', str(tmp_path), '--type', kind]) == 0
+    shot = png(tmp_path / 'shot.png', 160, 100)
+    cfg = fill(load(tmp_path), shot)
+    assert [s['name'] for s in cfg['scenes']] == SCENES[kind] == init.scene_names(kind)
+    assert 'TODO' not in json.dumps(cfg) and scenes.problems(cfg) == []
+    for s in cfg['scenes']:
+        scenes.scene_data(cfg, s, tmp_path)   # reads the inputs, as render does
+
+
+def test_filled_config_renders(tmp_path, capsys):
+    make(tmp_path, PROJECTS['node'])
+    assert readme.main(['init', str(tmp_path), '--type', 'app']) == 0
+    cfg = fill(load(tmp_path), png(tmp_path / 'shot.png', 160, 100))
+    for s in cfg['scenes']:
+        s.update(fps=4, seconds=2)
+    (tmp_path / 'readme-scenes.json').write_text(json.dumps(cfg), encoding='utf-8')
+    capsys.readouterr()
+    assert readme.main(['render', '--config', str(tmp_path / 'readme-scenes.json')]) == 0
+    out = capsys.readouterr().out
+    assert 'Social preview' in out and '!' not in out
+    assert not (tmp_path / 'docs' / 'social.gif').exists() and (tmp_path / 'docs' / 'social.png').is_file()
+    assert 'social' not in (tmp_path / 'readme-snippets.md').read_text(encoding='utf-8')
 
 
 def test_never_overwrites_without_force(tmp_path, capsys):

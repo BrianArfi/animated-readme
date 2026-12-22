@@ -19,9 +19,6 @@ WANT = {  # the scenes that fit each type, in README order
     'course': ('hero', 'how-it-works', 'numbers'),
     'template': ('hero', 'tour', 'before-after'),
 }
-# used while a template is not in scenes.TEMPLATES
-FALLBACK = {'terminal': 'how-it-works', 'code': 'before-after', 'tour': 'how-it-works', 'compare': 'before-after',
-            'diagram': 'how-it-works', 'numbers': 'before-after', 'bars': 'before-after', 'social': None}
 HEADINGS = {'hero': None, 'before-after': 'Before and after', 'how-it-works': 'How it works',
             'terminal': 'See it run', 'code': 'The code, before and after', 'tour': 'A short tour',
             'compare': 'How it compares', 'diagram': 'How it works', 'numbers': 'In numbers', 'bars': 'Results',
@@ -43,14 +40,11 @@ def detect(d):
 
 
 def scene_names(kind):
-    out = []
-    for want in (*WANT[kind], 'social'):
-        name = want if want in S.TEMPLATES else FALLBACK.get(want)
-        if name and name not in out:
-            out.append(name)
-    if len(out) < 3 and 'before-after' not in out:
-        out.insert(1, 'before-after')
-    return out
+    return [*WANT[kind], 'social']
+
+
+def short(text, limit, what):
+    return text if len(text) <= limit else 'TODO: %s, at most %d characters' % (what, limit)
 
 
 def scene_data(name, d):
@@ -76,7 +70,6 @@ def scene_data(name, d):
             steps[1] = {'title': 'TODO: step 2', 'items': ['`%s`' % c for c in commands]}
         steps[2]['highlight'] = True
         return {'title': 'How it works', 'steps': steps}
-    # The shapes below follow the 1.0 plan of the newer templates.
     if name == 'terminal':
         lines = [{'cmd': install}]
         lines += [{'cmd': '%s %s' % (title, c)} for c in commands] or [{'cmd': 'TODO: a real command'}]
@@ -86,8 +79,10 @@ def scene_data(name, d):
                 'before': 'TODO: the code without it', 'after': 'TODO: the code with it'}
     if name == 'tour':
         images = [x['file'] for x in d['images'] if x['file'].lower().endswith(('.png', '.jpg', '.jpeg'))]
-        return {'steps': [{'image': p, 'click': [50, 50], 'caption': 'TODO: what this screen shows'}
-                          for p in images[:3] or ['TODO: path of a real screenshot']]}
+        # No "click" yet: a guessed one would put the ring on the wrong spot.
+        return {'title': title, 'shots': [
+            {'image': p, 'caption': 'TODO: what this screen shows (add "click": [x%, y%] for a ring and zoom)'}
+            for p in images[:3] or ['TODO: path of a real screenshot']]}
     if name == 'compare':
         return {'title': 'How %s compares' % title, 'columns': [title, 'TODO: the other way'],
                 'rows': [{'label': 'TODO: what matters', 'cells': ['TODO', 'TODO']} for _ in range(3)]}
@@ -96,20 +91,23 @@ def scene_data(name, d):
                 'nodes': [{'id': i, 'label': 'TODO: %s' % i} for i in ('input', 'service', 'output')],
                 'edges': [['input', 'service'], ['service', 'output']]}
     if name == 'numbers':
-        return {'numbers': [{'value': 'TODO', 'label': 'TODO: a measured number'} for _ in range(2)],
+        return {'title': 'In numbers', 'numbers': [{'value': 'TODO', 'label': 'TODO: a measured number'} for _ in range(2)],
                 'source': 'TODO: how to measure it again'}
     if name == 'bars':
-        return {'bars': [{'label': 'TODO', 'value': 'TODO'} for _ in range(2)], 'source': 'TODO: how to measure it'}
-    return {'title': title, 'subtitle': about}  # social
+        return {'title': 'Results', 'bars': [{'label': 'TODO', 'value': 'TODO'} for _ in range(2)], 'source': 'TODO: how to measure it'}
+    return {'title': short(title, 70, 'the name'), 'line': short(about, 110, 'what it does in one line'),
+            'repo': 'TODO: owner/name of the repository'}  # social
 
 
 def config(d, kind, style=None):
     scenes = []
     for name in scene_names(kind):
         data = scene_data(name, d)
-        for key, _ in S.TEMPLATES.get(name, {}).get('need', []):
+        for key, _ in S.TEMPLATES[name]['need']:
             data.setdefault(key, 'TODO')
-        scene = {'name': name, 'template': name, 'gif': 'docs/%s.gif' % name}
+        scene = {'name': name, 'template': name}
+        if not S.TEMPLATES[name].get('still_only'):
+            scene['gif'] = 'docs/%s.gif' % name
         if name in ('hero', 'social'):
             scene['still'] = 'docs/%s.png' % name
         scene['alt'] = 'TODO: describe what this picture shows, in order, for someone who cannot see it.'
