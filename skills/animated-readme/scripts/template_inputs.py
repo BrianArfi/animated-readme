@@ -341,7 +341,17 @@ def check_diagram(d):
     if not edges:
         return ['diagram needs "edges"']
     unknown = sorted({str(x) for x in used if x not in ids})
-    return [f'diagram edges or path name unknown nodes: {", ".join(unknown)}'] if unknown else []
+    if unknown:
+        return [f'diagram edges or path name unknown nodes: {", ".join(unknown)}']
+    out = []
+    if len(edges) > 12:
+        out.append(f'diagram with {len(edges)} edges cannot be read. Keep 12 or fewer, or split it in two scenes.')
+    if any(e['from'] == e['to'] for e in edges):
+        out.append('a diagram edge from a node to itself cannot be drawn. Put the words in the node "note".')
+    long = [str(e['label']) for e in edges if len(str(e.get('label') or '')) > 16]
+    if long:
+        out.append(f'edge label "{long[0]}" is over 16 characters. Make it shorter, or move the words to a node "note".')
+    return out
 
 
 def diagram(d, base):

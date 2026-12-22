@@ -59,3 +59,12 @@ def test_tour_and_social_checks(tmp_path):
     assert 'repo' in said('social', {'title': 'parcel-kit'}, still='s.png')
     assert not said('terminal', {'lines': [{'cmd': 'ls'}]}, still='t.png'), 'a still alone is enough'
     assert 'missing "gif"' in said('terminal', {'lines': [{'cmd': 'ls'}]}, seconds=4)
+
+
+def test_diagram_that_cannot_be_read_is_refused():
+    nodes = [{'id': i, 'label': i} for i in 'abc']
+    said = lambda edges: ' '.join(T.check_diagram({'nodes': nodes, 'edges': edges}))
+    assert not said([['a', 'b', 'short']])
+    assert '16 characters' in said([['a', 'b', 'a label that is far too long']])
+    assert 'itself' in said([['a', 'a']])
+    assert '12 or fewer' in said([['a', 'b']] * 13)

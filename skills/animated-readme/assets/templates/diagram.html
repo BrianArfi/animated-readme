@@ -18,7 +18,7 @@
   .node b { font: 800 30px/1.2 var(--head); display: block; }
   .node small { font: 500 23px/1.25 var(--body); display: block; }
   .ring { position: absolute; border: 8px solid var(--signal); border-radius: 24px; opacity: 0; }
-  .tag { position: absolute; transform: translate(-50%, -50%); background: var(--paper); color: var(--ink); padding: 2px 8px;
+  .tag { position: absolute; z-index: 3; transform: translate(-50%, -50%); background: var(--paper); color: var(--ink); padding: 2px 8px;
          font: 500 23px var(--mono); white-space: nowrap; }
 </style>
 </head>
@@ -36,12 +36,64 @@ const svgEl = (tag, attrs) => {
   $('svg').appendChild(e);
   return e;
 };
-let box = {}, walk = [], dot;
+let box = {}, cell = {}, walk = [], dot;
+// The cheapest way from one box to another on the grid. It never enters a third box. Turns, crossings
+// and lines shared with an unrelated arrow cost extra, so those happen only when there is no other way.
+function find(e, xs, ys, taken, used, through) {
+  const start = cell[e.from], goal = cell[e.to];
+  const open = [{ at: start, dir: '', cost: 0, way: [start] }], best = new Map();
+  while (open.length) {
+    open.sort((a, b) => a.cost - b.cost);
+    const s = open.shift();
+    if (s.at[0] === goal[0] && s.at[1] === goal[1]) {
+      s.way.slice(1).forEach((p, k) => {
+        const a = s.way[k], axis = a[1] === p[1] ? 'h' : 'v';
+        const key = [a, p].map(String).sort().join('|');
+        used.set(key, [...(used.get(key) || []), { e, sense: p[0] - a[0] + p[1] - a[1] }]);
+        for (const pt of [a, p]) through.set(String(pt), [...(through.get(String(pt)) || []), { e, axis }]);
+      });
+      // Keep the two ends and the corners only.
+      return s.way.filter((p, k) => !k || k === s.way.length - 1 ||
+        (s.way[k - 1][0] === p[0]) !== (p[0] === s.way[k + 1][0]));
+    }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const i = s.at[0] + dx, j = s.at[1] + dy, p = [i, j], dir = dx ? 'h' : 'v';
+      const isGoal = i === goal[0] && j === goal[1];
+      if (i < 0 || j < 0 || i >= xs.length || j >= ys.length || (taken.has(String(p)) && !isGoal)) continue;
+      let cost = s.cost + Math.abs(xs[i] - xs[s.at[0]]) + Math.abs(ys[j] - ys[s.at[1]]);
+      if (s.dir && s.dir !== dir) cost += 140;
+      for (const o of used.get([s.at, p].map(String).sort().join('|')) || []) {
+        const trunk = (o.e.from === e.from || o.e.to === e.to) && o.sense === dx + dy;
+        if (!trunk) cost += 900;
+      }
+      if ((through.get(String(p)) || []).some(o => o.axis !== dir && o.e.from !== e.from && o.e.to !== e.to)) cost += 80;
+      const key = p + dir;
+      if (best.has(key) && best.get(key) <= cost) continue;
+      best.set(key, cost);
+      open.push({ at: p, dir, cost, way: [...s.way, p] });
+    }
+  }
+  return [start, goal];
+}
+// Where the line from the box middle towards `to` leaves the box, `more` px further out.
+const clip = (b, from, to, more) => to[1] === from[1]
+  ? [from[0] + Math.sign(to[0] - from[0]) * (b.w / 2 + more), from[1]]
+  : [from[0], from[1] + Math.sign(to[1] - from[1]) * (b.h / 2 + more)];
+const rounded = pts => pts.slice(1).reduce((d, p, k) => {
+  const next = pts[k + 2];
+  if (!next) return d + ` L${p}`;
+  const a = pts[k], cut = (from, r) => [p[0] + Math.sign(from[0] - p[0]) * r, p[1] + Math.sign(from[1] - p[1]) * r];
+  const r = Math.min(20, Math.hypot(a[0] - p[0], a[1] - p[1]) / 2, Math.hypot(next[0] - p[0], next[1] - p[1]) / 2);
+  return d + ` L${cut(a, r)} Q${p} ${cut(next, r)}`;
+}, `M${pts[0]}`);
 page(() => {
   const board = $('board');
   const left = D.lanes.length ? 180 : 0;
   const cw = (W - left) / D.cols, rh = H / D.rows;
-  const bw = Math.min(330, cw - (D.cols > 5 ? 36 : 72)), bh = Math.min(160, rh - (D.rows > 3 ? 36 : 56));
+  // Labelled arrows get wider gaps between the columns, lanes a little more room between the rows.
+  const words = Math.max(0, ...D.edges.map(e => (e.label || '').length)) * 14 + 60;
+  const gap = Math.max(D.cols > 5 ? 36 : 72, Math.min(words, cw - 190));
+  const bw = Math.min(330, cw - gap), bh = Math.min(160, rh - (D.lanes.length ? 76 : D.rows > 3 ? 36 : 56));
   D.lanes.forEach(l => {
     const d = make(board, 'lane', `<span>${esc(l.name)}</span>`);
     d.style.cssText = `top:${l.row * rh}px;height:${l.rows * rh}px`;
@@ -56,33 +108,47 @@ page(() => {
     el.style.cssText = at + ';margin:0';
     el.querySelectorAll('b, small').forEach(t => fit(t, 22));
     box[n.id] = b;
+    cell[n.id] = [2 * n.col + 1, 2 * n.row + 1];
   });
-  const paths = {};
+  // Arrows run on a grid: even lines are the gaps between cells, odd lines the cell middles.
+  const off = D.lanes.length && rh - bh >= 56 ? 12 : 0;
+  const line = (i, size, n, start, shift) => i % 2 ? start + i / 2 * size
+    : i === 0 ? start + 10 : i === 2 * n ? start + n * size - 10 : start + i / 2 * size + shift;
+  const xs = [...Array(2 * D.cols + 1).keys()].map(i => line(i, cw, D.cols, left, 0));
+  const ys = [...Array(2 * D.rows + 1).keys()].map(i => line(i, rh, D.rows, 0, off));
+  const taken = new Set(D.nodes.map(n => String(cell[n.id])));
+  const paths = {}, used = new Map(), through = new Map(), tags = [], labelled = [];
   D.edges.forEach(e => {
-    const a = box[e.from], b = box[e.to];
-    const ax = a.x + a.w / 2, ay = a.y + a.h / 2, bx = b.x + b.w / 2, by = b.y + b.h / 2;
-    let p, q, c1, c2;
-    if (Math.abs(ax - bx) < 2) {
-      const s = by > ay ? 1 : -1;
-      p = [ax, ay + s * a.h / 2]; q = [bx, by - s * (b.h / 2 + 8)]; c1 = p; c2 = q;
-    } else if (Math.abs(ay - by) < 2 && (e.back || Math.abs(ax - bx) > cw * 1.5)) {
-      p = [ax, ay + a.h / 2]; q = [bx, by + b.h / 2 + 8]; c1 = [p[0], p[1] + 70]; c2 = [q[0], q[1] + 62];
-    } else {
-      const s = bx > ax ? 1 : -1;
-      p = [ax + s * a.w / 2, ay]; q = [bx - s * (b.w / 2 + 8), by];
-      const m = (p[0] + q[0]) / 2;
-      c1 = [m, p[1]]; c2 = [m, q[1]];
-    }
-    const path = svgEl('path', { class: 'edge', d: `M${p} C${c1} ${c2} ${q}` });
+    const route = find(e, xs, ys, taken, used, through);
+    const pts = route.map(([i, j]) => [xs[i], ys[j]]);
+    pts[0] = clip(box[e.from], pts[0], pts[1], 0);
+    pts[pts.length - 1] = clip(box[e.to], pts[pts.length - 1], pts[pts.length - 2], 8);
+    const path = svgEl('path', { class: 'edge', d: rounded(pts) });
     paths[e.from + '>' + e.to] = path;
-    const end = path.getPointAtLength(path.getTotalLength()), near = path.getPointAtLength(path.getTotalLength() - 4);
-    const turn = Math.atan2(end.y - near.y, end.x - near.x) * 180 / Math.PI;
-    svgEl('path', { class: 'head', d: 'M8 0 L-10 -10 L-10 10 Z', transform: `translate(${end.x} ${end.y}) rotate(${turn})` });
-    if (e.label) {
-      const mid = path.getPointAtLength(path.getTotalLength() / 2);
-      const tag = make(board, 'tag', esc(e.label));
-      tag.style.left = mid.x + 'px'; tag.style.top = mid.y + 'px';
+    const q = pts[pts.length - 1], p = pts[pts.length - 2];
+    const turn = Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI;
+    svgEl('path', { class: 'head', d: 'M8 0 L-10 -10 L-10 10 Z', transform: `translate(${q}) rotate(${turn})` });
+    if (e.label) labelled.push([e, path]);
+  });
+  // A label sits on its own arrow, clear of every box and every other label.
+  labelled.forEach(([e, path]) => {
+    const tag = make(board, 'tag', esc(e.label)), w = tag.offsetWidth, h = tag.offsetHeight, length = path.getTotalLength();
+    const clear = r => r.x >= left && r.x + w <= W && [...Object.values(box), ...tags].every(o =>
+      r.x + w <= o.x - 4 || r.x >= o.x + o.w + 4 || r.y + h <= o.y - 4 || r.y >= o.y + o.h + 4);
+    let at = null;
+    for (const lift of [0, -22, 22]) {
+      for (const f of [.5, .4, .6, .3, .7, .2, .8]) {
+        const m = path.getPointAtLength(length * f), r = { x: m.x - w / 2, y: m.y + lift - h / 2, w, h };
+        if (!at && clear(r)) at = r;
+      }
     }
+    if (!at) {
+      console.error(`diagram: no room for the label "${e.label}". Make it shorter, or move the words to a node "note".`);
+      const m = path.getPointAtLength(length / 2);
+      at = { x: m.x - w / 2, y: m.y - h / 2, w, h };
+    }
+    tags.push(at);
+    tag.style.left = at.x + w / 2 + 'px'; tag.style.top = at.y + h / 2 + 'px';
   });
   walk = D.path.slice(1).map((to, i) => {
     let path = paths[D.path[i] + '>' + to], back = false;

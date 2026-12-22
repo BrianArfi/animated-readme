@@ -5,6 +5,8 @@
 Work in progress, not released.
 
 ### Added
+- `readme.py facts`, `init` and `lint`.
+- Eight templates: `terminal`, `tour`, `bars`, `compare`, `diagram`, `code`, `numbers` and `social` (a still for the social preview). A scene may have only a `still`.
 - `readme.py render` and `readme.py snippets`. Unchanged scenes are skipped, one contact sheet is written.
 - A GIF encoder that needs no ffmpeg, size budget, dark versions (`--dark`), other languages (`--lang`), `webp` and `mp4` outputs (ffmpeg).
 - Plugin manifests, so the repo installs as a plugin.
