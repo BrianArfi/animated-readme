@@ -68,3 +68,20 @@ def test_diagram_that_cannot_be_read_is_refused():
     assert '16 characters' in said([['a', 'b', 'a label that is far too long']])
     assert 'itself' in said([['a', 'a']])
     assert '12 or fewer' in said([['a', 'b']] * 13)
+
+
+@pytest.mark.parametrize('line', ['ログを読み込みました | ok', '🚀 launched the build | ok'])
+def test_wide_characters_take_two_columns(line):
+    data = T.terminal({'title': 't', 'lines': [{'out': line}, {'cmd': 'echo ' + line * 8}]}, '.')
+    cells = lambda op: sum(2 if len(s) == 4 else len(s[0]) for s in op['s'])
+    assert cells(data['_ops'][0]) == sum(T.cell_width(c) for c in line) > len(line)
+    assert [s[0] for s in data['_ops'][0]['s'] if len(s) == 4] == [c for c in line if T.cell_width(c) == 2]
+    assert len(data['_ops']) > 2 and all(cells(o) <= T.COLS for o in data['_ops'])
+
+
+def test_joined_emoji_and_overwrite():
+    screen = T.Screen()
+    screen.feed('👩\u200d💻|e\u0301|')
+    assert screen.c == 5  # one emoji of two columns, then | é |
+    screen.feed('\rx')
+    assert [c[0] for c in screen.rows[0]][:2] == ['x', ' ']

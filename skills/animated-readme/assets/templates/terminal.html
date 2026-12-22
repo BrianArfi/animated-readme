@@ -14,6 +14,7 @@
   .term .chrome span { margin-left: 12px; color: #B4CBC4; font: 500 22px var(--mono); white-space: nowrap; }
   .term .s { padding: 22px 30px; font: 400 27px/1.52 var(--mono); }
   .term .s div { height: 1.52em; white-space: pre; }
+  .term .w { display: inline-block; width: 2ch; text-align: center; vertical-align: top; }
   .term .p { color: var(--signal); }
   .term .typed { color: #fff; }
   .term b { font-weight: 700; }
@@ -32,7 +33,7 @@ page(() => {
   $('app').textContent = D.app || 'terminal';
   // A short session gets bigger type: the longest row and the number of rows decide.
   let wide = 1, tall = 1;
-  D._ops.forEach(o => { if (o.clear) return; tall = Math.max(tall, o.r + 1); wide = Math.max(wide, o.s.reduce((a, s) => a + s[0].length, 1)); });
+  D._ops.forEach(o => { if (o.clear) return; tall = Math.max(tall, o.r + 1); wide = Math.max(wide, o.s.reduce((a, s) => a + (s[3] ? 2 : [...s[0]].length), 1)); });
   const px = Math.max(27, Math.min(40, Math.floor(1430 / (wide * 0.62)), Math.floor(640 / (tall * 1.52))));
   $('s').style.fontSize = px + 'px';
   shownRows = Math.floor(645 / (px * 1.52));
@@ -44,16 +45,19 @@ page(() => {
     if (o.clear) { rows = new Map(); return; }
     let left = Infinity;
     if (o.d && t < o.t + o.d) {
-      const n = o.s.reduce((a, s) => a + (s[1] === 'c' ? s[0].length : 0), 0);
+      const n = o.s.reduce((a, s) => a + (s[1] === 'c' ? [...s[0]].length : 0), 0);
       left = typed = Math.floor(n * (t - o.t) / o.d);
       typing = o.r;
     }
     let html = '';
-    for (const [text, color, bold] of o.s) {
+    for (const [text, color, bold, wide] of o.s) {
       let part = text;
-      if (color === 'c') { part = text.slice(0, left === Infinity ? undefined : left); if (left !== Infinity) left -= part.length; }
+      // Typing counts characters, so an emoji is never cut in two.
+      if (color === 'c' && left !== Infinity) { const chars = [...text].slice(0, left); part = chars.join(''); left -= chars.length; }
+      if (!part) continue;
       const tag = bold ? 'b' : 'span';
-      const look = color === 'p' ? ' class="p"' : color === 'c' ? ' class="typed"' : color ? ` style="color:${color}"` : '';
+      const cls = [color === 'p' ? 'p' : color === 'c' ? 'typed' : '', wide ? 'w' : ''].join(' ').trim();
+      const look = (cls ? ` class="${cls}"` : '') + (color.startsWith('#') ? ` style="color:${color}"` : '');
       html += `<${tag}${look}>${esc(part)}</${tag}>`;
     }
     rows.set(o.r, html + (typing === o.r && left !== Infinity ? '<span class="cur"></span>' : ''));

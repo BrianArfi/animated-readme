@@ -7,6 +7,7 @@ holds that state for HOLD seconds.
 """
 import json
 import re
+import unicodedata
 from pathlib import Path
 
 HOLD = 2.4  # at least 1.8 s of the finished picture, then the 0.6 s fade
@@ -28,6 +29,40 @@ def number(value, what):
 COLS, CPS = 82, 28.0
 ANSI = ('#9AACA6', '#FF9B8E', '#8FE388', '#F2D16B', '#93BCFF', '#E6AAF2', '#80DDE2', '#E6EDF3')
 TOKEN = re.compile(r'\x1b\[([0-9;?]*)([@-~])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b.|[\s\S]')
+
+
+def cell_width(ch):
+    """Columns one character takes: 2 for CJK and emoji, 0 for marks that sit on the one before."""
+    if unicodedata.combining(ch) or unicodedata.category(ch) in ('Mn', 'Me', 'Cf') or '\U0001F3FB' <= ch <= '\U0001F3FF':
+        return 0
+    return 2 if unicodedata.east_asian_width(ch) in 'WF' else 1
+
+
+def _split(text, first, rest):
+    """text cut into rows of at most `first`, then `rest` columns."""
+    parts, used, room = [''], 0, first
+    for ch in text:
+        w = cell_width(ch)
+        if used + w > room:
+            parts.append('')
+            used, room = 0, rest
+        parts[-1] += ch
+        used += w
+    return parts
+
+
+def _segments(text, color, bold):
+    """[text, colour, bold] runs; a wide character is a run of its own, marked so it is drawn 2 columns wide."""
+    out = []
+    for ch in text:
+        w = cell_width(ch)
+        if w == 2:
+            out.append([ch, color, bold, 1])
+        elif out and (w == 0 or len(out[-1]) == 3):
+            out[-1][0] += ch
+        else:
+            out.append([ch, color, bold])
+    return out
 
 
 def _light(r, g, b):
@@ -63,13 +98,36 @@ class Screen:
             self.c = max(0, min(c, COLS - 1))
 
     def put(self, ch):
-        if self.c >= COLS:
-            self.move(self.r + 1, 0)
+        w = cell_width(ch)
         row = self.rows[self.r]
+        if not w or (row and self.c and self._joined(row)):  # an accent, or the next part of a joined emoji
+            i = min(self.c, len(row)) - 1
+            while i > 0 and not row[i][0]:
+                i -= 1
+            if i >= 0:
+                row[i] = (row[i][0] + ch, *row[i][1:])
+                self.dirty.add(self.r)
+            return
+        if self.c + w > COLS:
+            self.move(self.r + 1, 0)
+            row = self.rows[self.r]
         row.extend([(' ', '', 0)] * (self.c - len(row)))
-        row[self.c:self.c + 1] = [(ch, self.color, self.bold)]
-        self.c += 1
+        if self.c < len(row) and not row[self.c][0]:  # writing on the second half of a wide one
+            row[self.c - 1] = (' ', '', 0)
+        end = self.c + w
+        if end < len(row) and not row[end][0]:
+            row[end] = (' ', '', 0)
+        # A wide character is followed by an empty cell, so columns stay in line.
+        row[self.c:end] = [(ch, self.color, self.bold), ('', self.color, self.bold)][:w]
+        self.c = end
         self.dirty.add(self.r)
+
+    def _joined(self, row):
+        """The cell before the cursor ends in a zero width joiner."""
+        for i in range(min(self.c, len(row)) - 1, -1, -1):
+            if row[i][0]:
+                return row[i][0].endswith('\u200d')
+        return False
 
     def sgr(self, args):
         codes = [int(a or 0) for a in args.split(';') if a.isdigit() or not a]
@@ -135,10 +193,11 @@ class Screen:
         for r in sorted(self.dirty):
             segs = []
             for ch, color, bold in self.rows[r]:
-                if segs and segs[-1][1:] == [color, bold]:
-                    segs[-1][0] += ch
-                else:
-                    segs.append([ch, color, bold])
+                for seg in _segments(ch, color, bold):
+                    if segs and len(seg) == 3 and segs[-1][1:] == [color, bold]:
+                        segs[-1][0] += seg[0]
+                    else:
+                        segs.append(seg)
             out.append({'t': t, 'r': r, 's': segs})
         self.dirty, self.cleared = set(), False
         return out
@@ -201,14 +260,13 @@ def terminal(d, base):
                 # Without a title the first command stands on the first frame.
                 ready = not typed_before and not d.get('title')
                 dur = 0 if ready else max(0.4, len(cmd) / (CPS * speed))
-                first, rest = cmd[:COLS - len(prompt) - 2], cmd[COLS - len(prompt) - 2:]
-                parts = [first] + [rest[i:i + COLS - 4] for i in range(0, len(rest), COLS - 4)]
+                parts = _split(cmd, COLS - len(prompt) - 2, COLS - 4)
                 for i, part in enumerate(parts):
                     lead = [prompt + ' ', 'p', 1] if i == 0 else ['    ', '', 0]
                     screen.move(screen.r, 0)
                     share = dur * len(part) / max(len(cmd), 1)
                     ops.append({'t': 0 if ready else round(t, 3), 'r': screen.r,
-                                's': [lead, [part, 'c', 0]], 'd': round(share, 3)})
+                                's': [lead, *_segments(part, 'c', 0)], 'd': round(share, 3)})
                     t += share
                     screen.move(screen.r + 1, 0)
                 t += 0.5
