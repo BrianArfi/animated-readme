@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import engine  # noqa: E402
 
-EXAMPLE = json.loads((ROOT / 'readme-scenes.json').read_text(encoding='utf-8'))
+EXAMPLE = json.loads((ROOT / 'docs/src/readme-scenes.json').read_text(encoding='utf-8'))
 
 
 def example(name):
