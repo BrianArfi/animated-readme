@@ -69,7 +69,7 @@ python /path/to/animated-readme/skills/animated-readme/scripts/readme.py build
 | `before-after` | The problem your reader has, then the fix | "Show the pain of releasing by hand, then the same job with my tool." |
 | `how-it-works` | Three or four steps | "Draw how it works in four steps." |
 | `terminal` | A command line tool, typed and scrolled | "Run the quick start and turn the real output into a GIF." |
-| `tour` | An app or a site, from 1 to 6 screenshots | "Make a tour of these screenshots and zoom on each click." |
+| `tour` | An app or a site, from 1 to 8 screenshots | "Make a tour of these screenshots and zoom on each click." |
 | `numbers` | Two to four results worth remembering | "Count up our benchmark results, with the source." |
 | `bars` | A difference in speed or size | "Chart cold start against the old version." |
 | `compare` | Which tool or plan fits | "Compare my tool with doing it by hand, row by row." |

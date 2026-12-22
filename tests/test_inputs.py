@@ -50,7 +50,8 @@ def test_tour_and_social_checks(tmp_path):
     one = {'image': shot, 'caption': 'Press send', 'click': [50, 50]}
     assert not said('tour', {'shots': [one]})
     assert '0 to 100' in said('tour', {'shots': [{**one, 'click': [640, 20]}]})
-    assert '1 to 6' in said('tour', {'shots': [one] * 7})
+    assert not said('tour', {'shots': [one] * 8})
+    assert '1 to 8' in said('tour', {'shots': [one] * 9})
     with pytest.raises(ValueError, match='shot 1: no such picture .*gone.png'):
         S.scene_data({}, {'template': 'tour', 'data': {'shots': [{**one, 'image': 'gone.png'}]}}, tmp_path)
     card = {'title': 'parcel-kit', 'repo': 'tallyfox/parcel-kit'}

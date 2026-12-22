@@ -602,8 +602,8 @@ def picture(base, name, what):
 
 def check_tour(d):
     shots = d.get('shots')
-    if not isinstance(shots, list) or not 1 <= len(shots) <= 6:
-        return ['tour needs "shots": 1 to 6 of {"image": ..., "click": [x%, y%], "caption": ...}']
+    if not isinstance(shots, list) or not 1 <= len(shots) <= 8:
+        return ['tour needs "shots": 1 to 8 of {"image": ..., "click": [x%, y%], "caption": ...}']
     out = []
     each = d.get('each', 2.6)
     if not (isinstance(each, (int, float)) and 1 <= each <= 6):
