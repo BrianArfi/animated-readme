@@ -1,0 +1,19 @@
+{
+  "name": "animated-readme",
+  "version": "1.0.0",
+  "description": "Write or rewrite a GitHub README that a visitor gets in ten seconds, with animated GIFs rendered from HTML and alt text for each.",
+  "author": {
+    "name": "Brian Arfi",
+    "url": "https://brianarfi.com"
+  },
+  "homepage": "https://brianarfi.com/skills/animated-readme",
+  "repository": "https://github.com/BrianArfi/animated-readme",
+  "license": "Apache-2.0",
+  "keywords": [
+    "readme",
+    "gif",
+    "github",
+    "documentation",
+    "animation"
+  ]
+}
