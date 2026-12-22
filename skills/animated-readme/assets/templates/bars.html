@@ -40,7 +40,7 @@ page(() => {
     const w = full * r.b.value / max + 'px';
     anim(r.bar, [{ width: '0px' }, { width: w }], D._grow, r.b.at, 'cubic-bezier(.3,.7,.2,1)');
   });
-  $('src').textContent = 'Source: ' + D.source;
+  $('src').textContent = (D.source_label || 'Source') + ': ' + D.source;
   fit($('src'), 22);
 });
 </script>

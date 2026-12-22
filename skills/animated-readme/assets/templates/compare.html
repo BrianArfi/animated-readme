@@ -54,7 +54,7 @@ page(() => {
     got.slice(1).forEach((c, i) => appear(c.firstChild, D._at[n] + i * 0.12, 0.35));
   });
   cells.forEach(c => fit(c, 22, true));
-  if (D.source) { $('src').textContent = 'Source: ' + D.source; fit($('src'), 22); }
+  if (D.source) { $('src').textContent = (D.source_label || 'Source') + ': ' + D.source; fit($('src'), 22); }
 });
 </script>
 </body>

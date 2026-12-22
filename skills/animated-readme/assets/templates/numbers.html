@@ -43,7 +43,7 @@ page(() => {
   cells.forEach(v => { v.style.fontSize = px + 'px'; fit(v, 48); px = parseFloat(v.style.fontSize); });
   cells.forEach((v, i) => { v.style.fontSize = px + 'px'; appear(v, D.numbers[i].at, 0.3); });
   fit($('src'), 22);
-  $('src').textContent = 'Source: ' + D.source;
+  $('src').textContent = (D.source_label || 'Source') + ': ' + D.source;
   fit($('src'), 22);
 }, t => D.numbers.map((n, i) => {
   const x = Math.min(1, Math.max(0, (t - n.at) / D._count));

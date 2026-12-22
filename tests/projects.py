@@ -31,7 +31,8 @@ PYTHON = {
                       'license = {text = "Apache-2.0"}\n\n[project.scripts]\npantry = "pantry.cli:main"\n',
     'pantry/cli.py': 'import argparse\np = argparse.ArgumentParser()\nsub = p.add_subparsers()\n'
                      "a = sub.add_parser('plan')\na.add_argument('-d', '--days', type=int)\n"
-                     "import click\n@click.command()\n@click.option('--verbose', is_flag=True)\n"
+                     "import click\n"
+                     "@click.command()\n@click.option('--verbose', is_flag=True)\n"
                      'def shop_list():\n    pass\n',
 }
 
