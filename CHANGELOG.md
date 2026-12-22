@@ -8,6 +8,7 @@
 - `readme.py render` and `readme.py snippets`. Unchanged scenes are skipped, one contact sheet is written.
 - A GIF encoder that needs no ffmpeg, size budget, dark versions (`--dark`), other languages (`--lang`), `webp` and `mp4` outputs (ffmpeg).
 - Plugin manifests, so the repo installs as a plugin.
+- `tour` takes `each`, the seconds per shot without a click.
 - `source_label` sets the word before a source (default "Source").
 - `evals/evals.json` and `SECURITY.md`.
 - Fonts ship with the skill. A template render uses no network.
@@ -24,6 +25,7 @@
 - GIFs are made by the built-in encoder. `--encoder ffmpeg` uses ffmpeg.
 
 ### Fixed
+- `**word**` in a title now marks the word in every template, not only in `hero`.
 - A long typed prompt was reported as cut off.
 - Words in headlines stood too close together.
 - Cards in `how-it-works` were half empty.

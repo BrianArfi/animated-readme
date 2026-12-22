@@ -2,96 +2,151 @@
 
 **Turn your README into a demo people watch.**
 
-A Claude Code skill. Claude reads your project, writes README copy a visitor gets in ten seconds, and renders animated GIFs that show what it does. Same input, same GIF, every time. Nothing is pushed until you approve it.
+For anyone with a GitHub project and a coding agent (Claude Code, Codex, Cursor): your agent reads the project, writes the copy, and renders short GIFs from HTML. No screen recorder, no video editor.
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-green.svg)](CHANGELOG.md)
-[![Made for Claude Code](https://img.shields.io/badge/made%20for-Claude%20Code-orange.svg)](#quick-start)
+[![Version 1.0.0](https://img.shields.io/badge/version-1.0.0-green.svg)](CHANGELOG.md)
+[![Agent skill](https://img.shields.io/badge/agent-skill-orange.svg)](#install)
 
-![Animated. On the left, the headline "Turn your README into a demo people watch". On the right, a Claude Code terminal types "Make an animated README for this repo.", then reads the project, writes the copy, fills three scenes and renders hero.gif. A card lands: README ready for review, with a headline and a Sound familiar section, three GIFs that each have alt text, and two claims flagged because the repo has no source for them. Last line: nothing is pushed until you approve it.](docs/hero.gif)
+![Animated. On the left, the headline "Turn your README into a demo people watch". On the right, a terminal types "Make an animated README for this repo.", then reads the project, writes the copy, fills three scenes and renders hero.gif at 0.6 MB. A card lands: README ready for your review, with a headline and a Sound familiar section, three GIFs with alt text, and two claims flagged because the repo has no source for them. Last line: nothing is pushed until you approve it.](docs/hero.gif)
 
 ## Sound familiar?
 
 - The first screen of your README is install steps. A visitor still doesn't know what the project does.
-- Not one image shows it working, or the one screen recording you have is three versions old.
-- Re-recording the demo means setting everything up again and clicking through it by hand.
+- Not one picture shows it working, or the one screen recording you have is three versions old.
+- Recording the demo again means setting everything up and clicking through it by hand.
 - The tagline reads "a composable, extensible framework for..." and means nothing to the person you built it for.
 - Screen readers get "demo.gif" and nothing else.
 
-## Who it is for
+**What it does:** turns one file of copy, `readme-scenes.json`, into GIFs, still pictures and image lines with alt text.
 
-**A good fit if you** maintain a project on GitHub, use Claude Code, and want a README that shows the thing working, without opening a video editor.
+## Install
 
-**Not for you if** you need a real screen recording of your app with live data. This renders animated illustrations from HTML. For a real recording, script your app with Playwright and keep the same `record_html.py` approach for the frames.
+<!-- install:start -->
+```text
+Claude Code        claude plugin install animated-readme --marketplace BrianArfi/animated-readme
+Codex, Cursor and 40+ agents      npx skills add BrianArfi/animated-readme
+claude.ai          download animated-readme.zip from the latest release and upload it at claude.ai/customize/skills
+```
+<!-- install:end -->
 
-## Before and after
+Rendering needs Python and an installed Chrome or Edge.
 
-![Animated before and after. Before: six cards pile up. The first screen is install steps and nobody knows what the project does. Not one image shows it working. The tagline is jargon. The only screen recording is three versions old. Screen readers get demo.gif and nothing else. Re-recording means doing it all again by hand. A green wipe turns the label to After: a terminal runs "Make an animated README for this repo." and five outcomes appear: it opens with the problem users have, three GIFs rendered from HTML, alt text on every GIF, copy that lives in readme-scenes.json and re-renders in one command, and the same input always giving the same GIF.](docs/before-after.gif)
+Then say:
 
-## How it works
+- "Make an animated README for this repo."
+- "Add a terminal GIF to the README that shows the install and the first run."
+- "The copy in the README changed. Render the GIFs again."
 
-![Animated diagram of four steps, left to right. 1, read the project: README.md, docs and code, who it is for and what it does, what is true today. 2, write the copy: problem first in plain words, before and after, every claim taken from the repo. 3, fill the scenes: readme-scenes.json, the hero, before-after and how-it-works templates, your colours through theme. 4, highlighted, render: python scripts/render.py, a GIF plus a still PNG, a size check and alt text. Below, a loop line: copy changed? Edit readme-scenes.json and render again, and the GIFs follow.](docs/how-it-works.gif)
+## 60 second start
 
-1. **It reads your project first.** README, docs, code, changelog. Every claim in the new copy has to point at something in the repo.
-2. **It writes the copy** to a short [writing guide](docs/writing-guide.md): problem first, plain words, no hype words, no em-dashes.
-3. **It fills three scene templates** (hero, before and after, how it works) through one file, `readme-scenes.json`. The copy lives there, not in the HTML.
-4. **It renders the GIFs** frame by frame: every animation is paused and seeked to each frame, then screenshotted. No screen recording, so the same input always gives the same GIF. It warns when a GIF goes over 4 MB, and writes the alt text next to each image line.
-
-You review the README and the GIFs. Nothing is committed or pushed until you say so.
-
-## Examples
-
-Each has a hero, a before and after, and a how it works GIF, plus real recordings of the tool working.
-
-| README | What it shows |
-| :--- | :--- |
-| [AI Second Brain](https://github.com/BrianArfi/ai-second-brain#readme) | A PM's Friday before and after, plus a real dashboard and inbox recording |
-| [AI Prototype Kit](https://github.com/BrianArfi/ai-prototype-kit#readme) | Comments pinned on a prototype, and the revise-from-comments loop |
-| [id-voice-gate](https://github.com/BrianArfi/id-voice-gate#readme) | Indonesian AI text that reads like a translation, caught and rewritten |
-| [artifact-comments](https://github.com/BrianArfi/artifact-comments#readme) | Figma-style comments on any HTML page, and the owner tools |
-
-## Quick start
-
-See it render this README's own GIFs. You need Python 3.9+ and no account.
+Render this README's own pictures from a fresh clone:
 
 ```bash
 git clone https://github.com/BrianArfi/animated-readme
 cd animated-readme
-pip install playwright pillow && python -m playwright install chromium
-python scripts/render.py
+python skills/animated-readme/scripts/readme.py render --config docs/src/readme-scenes.json --force
 ```
 
-The GIFs land in `docs/`. ffmpeg on your PATH gives smaller, sharper GIFs; without it, Pillow builds them.
+The GIFs land in `docs/`. A contact sheet, `docs/src/readme-sheet.png`, shows four moments of each.
 
-### Use it on your own project
+For your own project, run these in its root folder, with the path to your clone:
 
 ```bash
-cd your-project
-mkdir -p .claude/skills .claude/commands
-cp -r /path/to/animated-readme .claude/skills/animated-readme
-cp .claude/skills/animated-readme/commands/animated-readme.md .claude/commands/
+python /path/to/animated-readme/skills/animated-readme/scripts/readme.py facts
+python /path/to/animated-readme/skills/animated-readme/scripts/readme.py init --style clay
 ```
 
-Then, in Claude Code:
+`init` writes `readme-scenes.json` and `README.draft.md` with blanks marked for you. Fill them in, then run `readme.py render`.
 
-> Make an animated README for this repo.
+## What you can show
 
-Or run `/animated-readme`. Changed the copy later? `/animated-readme render` re-renders the GIFs from `readme-scenes.json`.
+![A tour of six kinds of scenes: a terminal session, a bar chart of 53 seconds against 8.5, a comparison table of two versions, a diagram from project to README, a retry function that shrinks from seven lines to three, and two numbers.](docs/kinds.gif)
 
-## What you get
+| Scene | Good for | Say to your agent |
+| :--- | :--- | :--- |
+| `hero` | The first screen: headline, a typed request, the result | "Make a hero GIF that shows what goes in and what comes out." |
+| `before-after` | The problem your reader has, then the fix | "Show the pain of releasing by hand, then the same job with my tool." |
+| `how-it-works` | Three or four steps | "Draw how it works in four steps." |
+| `terminal` | A command line tool, typed and scrolled | "Run the quick start and turn the real output into a GIF." |
+| `tour` | An app or a site, from 1 to 6 screenshots | "Make a tour of these screenshots and zoom on each click." |
+| `numbers` | Two to four results worth remembering | "Count up our benchmark results, with the source." |
+| `bars` | A difference in speed or size | "Chart cold start against the old version." |
+| `compare` | Which tool or plan fits | "Compare my tool with doing it by hand, row by row." |
+| `diagram` | How the parts connect | "Draw the path of one upload, with a dot that walks it." |
+| `code` | A change in the API | "Show the retry code before and after my library." |
+| `social` | The 1280x640 link preview, a still | "Make the social preview picture." |
+| your own HTML | Anything else | "Record this page as a GIF." |
 
-| File | What it is |
-| :--- | :--- |
-| `readme-scenes.json` | Your copy and colours for every scene, plus the alt text |
-| `docs/*.gif` | The animated scenes, looping |
-| `docs/hero.png` | A still of the hero, for places that do not play GIFs |
-| `readme-snippets.md` | The markdown image line for each GIF, alt text included |
+There are 17 styles to pick from (see [the gallery page](skills/animated-readme/assets/style-gallery.html), open it from your clone). `--dark` also writes a dark version, and `--lang id` renders another language.
 
-## Documentation
+## Measured
 
-- [SKILL.md](SKILL.md): the steps and rules Claude follows.
-- [Writing guide](docs/writing-guide.md): the README order, the voice, the words to cut, and how to write alt text.
-- `python scripts/render.py --help` and `python scripts/record_html.py --help`: every option.
+This repo's three scenes of the time (hero, before and after, how it works; 396 frames).
+
+| | 0.1.0 | 1.0.0 |
+| :--- | :--- | :--- |
+| Render all three | 53 s | 8.5 s |
+| Render when nothing changed | | 0.2 s |
+| What must be installed besides Python | Playwright, Pillow, ffmpeg | Chrome or Edge |
+| GIF sizes | 0.83, 1.04, 0.71 MB | 0.6, 0.7, 0.5 MB |
+
+Two renders give identical bytes. With the built-in encoder, the mean colour error against the source frames is 0.08 to 0.17 of 255 (0.78 to 1.21 with ffmpeg).
+
+<!-- measured: Kubi fills this after the old-against-new test -->
+
+## How it works
+
+![Animated diagram of four steps, left to right. 1, read the project: README.md, docs and code, who it is for, what is true today. 2, write the copy: problem first in plain words, a before and an after, every claim from the repo. 3, fill the scenes: readme-scenes.json, 11 kinds of scenes, 17 styles. 4, highlighted, render: readme.py render, a GIF plus a still PNG, a size check and alt text. A loop line: copy changed? Edit readme-scenes.json and render again, and the GIFs follow.](docs/how-it-works.gif)
+
+1. **Read.** `readme.py facts` lists what the project can prove, and the agent reads what it points to.
+2. **Write.** The problem first, in plain words. A claim with no source in the project is cut or flagged.
+3. **Render.** Every animation is paused and seeked frame by frame in a headless browser. No screen is recorded.
+4. **Review.** `readme.py lint README.md` checks links, pictures and alt text. You look, then you approve.
+
+## What it runs, sends and keeps
+
+- Reads the project folder you point it at.
+- Writes the pictures, `readme-snippets.md`, a contact sheet and a render cache next to your config. `init` also writes the two starter files.
+- Starts your installed Chrome or Edge with a temporary profile, `git` to read the project, and `ffmpeg` only for `webp`, `mp4` or `--encoder ffmpeg`.
+- Sends nothing. Template renders need no network. Details in [SECURITY.md](SECURITY.md).
+
+## Limits
+
+- The scenes are drawn from HTML. They do not record your real app; `tour` animates screenshots you take.
+- GIFs have no sound. This is not a video tool.
+- Long copy does not fit. The render prints a `!` line, and you shorten the text.
+- `webp` and `mp4` need ffmpeg.
+- A custom HTML page runs in your browser. Render only pages you trust.
+
+## FAQ
+
+**Do I need an agent?** No. Edit `readme-scenes.json` yourself and run `readme.py render`. The agent saves you the writing.
+
+**Do I need ffmpeg?** Not for GIF or PNG.
+
+**The copy changed. Now what?** Edit `readme-scenes.json` and render again. Unchanged scenes are skipped.
+
+**How big are the files?** The default limit is 4 MB per GIF; `--budget` changes it.
+
+**Can I use my brand colours?** Yes, with `theme` in the config.
+
+**Will it push to my repo?** The skill tells the agent to show you the result and wait for your approval.
+
+## Coming from 0.1.0
+
+The scripts moved, Playwright and Pillow are gone, and Chrome or Edge is required: see the [CHANGELOG](CHANGELOG.md).
+
+## Related skills
+
+- `deck-visuals`: write about 100 short lines, get a slide deck that shows ideas as pictures
+- `ai-prototype-kit`: describe screens in plain text, get a clickable prototype or a page to share
+- `artifact-comments`: pin comments to the exact spot on any HTML page
+- `gdoc-surgical`: edit a live Google Doc without wiping other people's edits
+- `voiceprint`: measure how you really write, hold every AI draft to it
+- `id-voice-gate`: catch AI Indonesian that reads like a translation
+
+All seven: https://github.com/BrianArfi/skills
 
 ## Licence
 
